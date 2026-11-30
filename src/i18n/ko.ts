@@ -168,6 +168,10 @@ const ko = {
     sharePhoto: '사진',
     shareVideo: '영상',
     openSettings: '설정에서 권한 허용',
+    /** 사진 권한을 거절해 둔 채 저장을 눌렀을 때 뜨는 창 */
+    permissionTitle: '사진 접근을 허용해주세요',
+    permissionBody:
+      '네컷을 사진 앱에 저장하려면 사진 접근 권한이 필요해요.\n설정에서 사진 접근을 허용한 뒤 다시 저장해주세요.',
 
     print: '인쇄',
     printing: '인쇄 중',
@@ -277,7 +281,12 @@ const ko = {
     },
     /** 편집 툴바의 조절 묶음 라벨 */
     sizeLabel: '크기',
-    weightLabel: '굵기',
+    /** 굵기 칩 셋과 Jua 칩을 묶은 조절 묶음 라벨 */
+    styleLabel: '글씨',
+    /** Jua 칩의 접근성 이름 */
+    fontJua: '주아체',
+    /** Jua 칩에 보여 줄 글자. Jua 에 가나가 없어 일본어에서는 라틴 글자를 쓴다. */
+    juaSampleGlyph: '가',
   },
 
   /**

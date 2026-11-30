@@ -7,6 +7,12 @@ export type TextElement = {
   /** EXPORT_WIDTH(1200px) 기준 크기. 화면에는 캔버스 폭에 맞춰 축소해서 그린다. */
   fontSize: number;
   fontWeight: 400 | 500 | 600 | 700;
+  /**
+   * 서체. 없으면 기본(Pretendard)이다 — 이 값이 생기기 전에 저장된 프레임도
+   * 그대로 읽히게 선택 값으로 둔다. 'jua' 는 워드마크 서체(Jua)로, 굵기가
+   * 하나뿐이라 fontWeight 는 무시한다(textFonts.splitTextRuns).
+   */
+  font?: 'jua';
   color: string;
 };
 

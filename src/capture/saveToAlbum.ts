@@ -47,15 +47,12 @@ export async function saveToAlbum(
     throw new Error(getStrings().errors.noSavePermission);
   }
 
-  await CameraRoll.saveAsset(stripUri, {type: 'photo', album: ALBUM_NAME});
+  await saveAsset(stripUri, 'photo');
 
   let video = false;
   if (videoUri) {
     try {
-      await CameraRoll.saveAsset(videoUri, {
-        type: 'video',
-        album: ALBUM_NAME,
-      });
+      await saveAsset(videoUri, 'video');
       video = true;
     } catch {
       // 사진은 이미 저장됐다. 영상 실패로 전체를 실패로 만들지 않는다.
@@ -70,5 +67,35 @@ export async function saveVideoToAlbum(videoUri: string): Promise<void> {
   if (!(await ensureWritePermission())) {
     throw new Error(getStrings().errors.noSavePermission);
   }
-  await CameraRoll.saveAsset(videoUri, {type: 'video', album: ALBUM_NAME});
+  await saveAsset(videoUri, 'video');
+}
+
+/**
+ * iOS 가 사진 권한을 막아 둬서 실패했는지.
+ *
+ * iOS 는 권한 창을 처음 한 번만 띄운다. 그때 거절하면 그 뒤로는 묻지 않고
+ * 바로 이 오류가 난다 — 앱이 다시 물어볼 방법은 없고 설정에서 켜야 한다.
+ */
+function isPermissionDenied(error: unknown): boolean {
+  const code = (error as {code?: unknown} | null)?.code;
+  return (
+    code === 'E_PHOTO_LIBRARY_AUTH_DENIED' ||
+    code === 'E_PHOTO_LIBRARY_AUTH_RESTRICTED'
+  );
+}
+
+/**
+ * 앨범에 넣는다. 권한 때문에 실패하면 noSavePermission 으로 바꿔 던진다 —
+ * 화면이 그 문구를 보고 "설정 열기" 를 띄운다. 그대로 두면 "저장에
+ * 실패했습니다" 만 떠서, 다시 눌러도 계속 실패하는 이유를 알 수 없었다.
+ */
+async function saveAsset(uri: string, type: 'photo' | 'video') {
+  try {
+    await CameraRoll.saveAsset(uri, {type, album: ALBUM_NAME});
+  } catch (error) {
+    if (isPermissionDenied(error)) {
+      throw new Error(getStrings().errors.noSavePermission);
+    }
+    throw error;
+  }
 }

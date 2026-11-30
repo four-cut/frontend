@@ -129,7 +129,7 @@ export async function drawTextElements(
   textElements: TextElement[],
 ): Promise<void> {
   const runsByElement = textElements.map(element =>
-    splitTextRuns(element.content, element.fontWeight),
+    splitTextRuns(element.content, element.fontWeight, element.font),
   );
 
   // 쓰이는 서체만 읽는다 — 한 글자도 안 쓰는 서체를 3MB씩 읽을 이유가 없다.

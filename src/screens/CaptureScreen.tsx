@@ -244,7 +244,10 @@ export default function CaptureScreen() {
       // 카메라는 화면 빛이 얼굴을 비추므로, 노출 중에 화면이 하얘지면 그
       // 컷만 밝게 찍힌다.
       const file = await photoOutput.capturePhotoToFile(
-        {},
+        // 찰칵 소리는 끈다. 찍혔다는 건 플래시로 알린다. 한국·일본 안드로이드
+        // 폰은 원래 이 값을 무시하고 소리를 내서 VisionCamera 를 패치했다
+        // (patches/). 아이폰은 iOS 18 이상에서 애플이 허용하는 기기만 꺼진다.
+        {enableShutterSound: false},
         {onDidCapturePhoto: fireFlash},
       );
       addShot(`file://${file.filePath}`);

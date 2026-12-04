@@ -1,0 +1,4 @@
+# patch-package 패치는 node_modules 의 원본 파일(LF)에 그대로 붙어야 한다.
+# 윈도우(core.autocrlf=true)에서 CRLF 로 받으면 적용은 되지만, 패치된 파일
+# 전체가 CRLF 로 바뀐다. 그래서 patches/ 는 어느 OS 에서든 LF 로 받는다.
+patches/*.patch text eol=lf

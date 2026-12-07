@@ -296,6 +296,17 @@ const ja: Strings = {
     basicLandscape: 'ベーシック横型',
   },
 
+  update: {
+    requiredTitle: 'アップデートが必要です',
+    requiredBody:
+      '現在のバージョンはご利用いただけません。最新バージョンにアップデートしてください。',
+    optionalTitle: '新しいバージョンがあります',
+    optionalBody:
+      '最新バージョンにアップデートすると、より快適にご利用いただけます。',
+    update: 'アップデート',
+    later: 'あとで',
+  },
+
   errors: {
     noSaveTarget: '画像ファイルが作成されず、保存できません。',
     noSavePermission: '保存の許可がありません。',

@@ -328,6 +328,17 @@ const ko = {
     basicLandscape: '베이직 가로형',
   },
 
+  /** 새 버전 안내 (update/useUpdatePrompt.ts) */
+  update: {
+    requiredTitle: '업데이트가 필요해요',
+    requiredBody:
+      '지금 버전은 더 이상 쓸 수 없어요. 최신 버전으로 업데이트해 주세요.',
+    optionalTitle: '새 버전이 나왔어요',
+    optionalBody: '최신 버전으로 업데이트하면 더 안정적으로 쓸 수 있어요.',
+    update: '업데이트',
+    later: '나중에',
+  },
+
   errors: {
     noSaveTarget: '스트립이 파일로 만들어지지 않아 저장할 수 없습니다.',
     noSavePermission: '저장 권한이 없습니다.',

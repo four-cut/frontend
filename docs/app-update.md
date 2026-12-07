@@ -2,7 +2,9 @@
 
 앱은 켜질 때 `https://four-cut.github.io/frontend/app-version.json` 을 읽고,
 자기 버전과 견줘 업데이트를 안내한다. 원본은 `docs/app-version.json` 이고,
-고쳐서 main 에 합치면 GitHub Pages 로 다시 배포된다(몇 분 걸린다).
+고쳐서 main 에 합친 뒤 **main 을 release 로 올려야** GitHub Pages 로 배포된다
+(몇 분 걸린다). main 에만 있으면 사용자에게 나가지 않는다. 절차는
+[release-branch.md](release-branch.md).
 
 ```json
 {

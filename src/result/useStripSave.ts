@@ -1,5 +1,5 @@
 import {useCallback, useState} from 'react';
-import {Vibration} from 'react-native';
+import {Alert, Linking, Vibration} from 'react-native';
 
 import {toUserMessage} from '../api/userMessage';
 import {saveToAlbum, saveVideoToAlbum} from '../capture/saveToAlbum';
@@ -26,6 +26,22 @@ function errorMessage(t: Strings, error: unknown, fallback: string) {
     // 권한 문구는 그대로 둬야 화면이 "설정에서 권한 허용" 을 띄운다.
     known: [t.errors.noSavePermission, t.errors.noSaveTarget],
   });
+}
+
+/**
+ * 권한이 막혀 저장하지 못했으면 설정으로 보내는 창을 띄운다.
+ *
+ * iOS 는 한 번 거절한 권한을 앱이 다시 물어볼 수 없다. 시스템 권한 창 대신
+ * 설정 앱의 이 앱 화면을 바로 열어 준다.
+ */
+function promptOpenSettings(t: Strings, message: string) {
+  if (message !== t.errors.noSavePermission) {
+    return;
+  }
+  Alert.alert(t.result.permissionTitle, t.result.permissionBody, [
+    {text: t.common.cancel, style: 'cancel'},
+    {text: t.settings.open, onPress: () => Linking.openSettings()},
+  ]);
 }
 
 /**
@@ -76,10 +92,9 @@ export function useStripSave(strip: string | null, video: string | null) {
       }
       buzz();
     } catch (error) {
-      setPhotoError({
-        uri: strip,
-        message: errorMessage(t, error, t.result.saveFailed),
-      });
+      const message = errorMessage(t, error, t.result.saveFailed);
+      setPhotoError({uri: strip, message});
+      promptOpenSettings(t, message);
     } finally {
       setBusy(null);
     }
@@ -96,10 +111,9 @@ export function useStripSave(strip: string | null, video: string | null) {
       setSavedVideo(video);
       buzz();
     } catch (error) {
-      setVideoError({
-        uri: video,
-        message: errorMessage(t, error, t.result.videoSaveFailed),
-      });
+      const message = errorMessage(t, error, t.result.videoSaveFailed);
+      setVideoError({uri: video, message});
+      promptOpenSettings(t, message);
     } finally {
       setBusy(null);
     }

@@ -15,7 +15,6 @@ import {
   Camera,
   useCameraDevice,
   useCameraPermission,
-  useOrientation,
   usePhotoOutput,
   useVideoOutput,
   type Recorder,
@@ -26,6 +25,7 @@ import BackButton from '../components/BackButton';
 import StrokedText from '../components/StrokedText';
 import {useT} from '../i18n';
 import {SLOT_ASPECT} from '../capture/stripLayout';
+import {useDeviceOrientation} from '../capture/useDeviceOrientation';
 import {speedUpSessionVideo} from '../capture/videoSpeed';
 import type {CaptureNavigation} from '../navigation/types';
 import {useGuardLeaveFlow} from '../navigation/useGuardLeaveFlow';
@@ -86,7 +86,7 @@ export default function CaptureScreen() {
   const isLandscape = layout === 'landscape';
 
   // 물리적 기기 방향. 가로형은 기기를 눕혀야(left/right) 촬영할 수 있다.
-  const deviceOrientation = useOrientation('device');
+  const deviceOrientation = useDeviceOrientation();
   // 한 번 가로로 눕히면 그 방향을 기억한다. 촬영 도중 잠깐 세로로 돌아가도
   // "돌려주세요"가 다시 뜨지 않고, 마지막 가로 방향 기준으로 계속 촬영한다.
   const [captureOrientation, setCaptureOrientation] = useState<
@@ -244,7 +244,10 @@ export default function CaptureScreen() {
       // 카메라는 화면 빛이 얼굴을 비추므로, 노출 중에 화면이 하얘지면 그
       // 컷만 밝게 찍힌다.
       const file = await photoOutput.capturePhotoToFile(
-        {},
+        // 찰칵 소리는 끈다. 찍혔다는 건 플래시로 알린다. 한국·일본 안드로이드
+        // 폰은 원래 이 값을 무시하고 소리를 내서 VisionCamera 를 패치했다
+        // (patches/). 아이폰은 iOS 18 이상에서 애플이 허용하는 기기만 꺼진다.
+        {enableShutterSound: false},
         {onDidCapturePhoto: fireFlash},
       );
       addShot(`file://${file.filePath}`);

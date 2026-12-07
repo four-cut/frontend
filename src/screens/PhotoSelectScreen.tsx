@@ -10,7 +10,6 @@ import {
 import {Text} from '../components/AppText';
 import {useNavigation} from '@react-navigation/native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {useOrientation} from 'react-native-vision-camera';
 
 import HomeButton from '../components/HomeButton';
 import PrimaryButton from '../components/PrimaryButton';
@@ -19,6 +18,7 @@ import {useT} from '../i18n';
 import type {CaptureNavigation} from '../navigation/types';
 import {useGuardLeaveFlow} from '../navigation/useGuardLeaveFlow';
 import {STRIP_ASPECT} from '../capture/stripLayout';
+import {useDeviceOrientation} from '../capture/useDeviceOrientation';
 import {useCaptureSession} from '../state/CaptureSessionContext';
 import {colors, fonts, fontSize} from '../theme';
 
@@ -32,7 +32,7 @@ export default function PhotoSelectScreen() {
   const {width, height} = useWindowDimensions();
   // 가로로 찍었으면 사용자는 폰을 눕힌 채로 넘어온다. 화면은 세로로 고정돼
   // 있으니(Info.plist) 촬영 화면과 같은 방식으로 내용을 돌려 준다.
-  const deviceOrientation = useOrientation('device');
+  const deviceOrientation = useDeviceOrientation();
   const {layout, cutCount, shots, selection, toggleSelection} =
     useCaptureSession();
   const t = useT();

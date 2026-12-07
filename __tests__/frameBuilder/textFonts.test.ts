@@ -1,4 +1,8 @@
-import {normalizeWeight, splitTextRuns} from '../../src/frameBuilder/textFonts';
+import {
+  hasJuaGlyph,
+  normalizeWeight,
+  splitTextRuns,
+} from '../../src/frameBuilder/textFonts';
 
 describe('splitTextRuns', () => {
   it('쌍자음·겹모음 글자와 홀자모를 모두 Pretendard 한 조각으로 둔다', () => {
@@ -29,5 +33,40 @@ describe('normalizeWeight', () => {
     expect(normalizeWeight(500)).toBe(600);
     expect(normalizeWeight(600)).toBe(600);
     expect(normalizeWeight(700)).toBe(700);
+  });
+});
+
+describe('Jua 서체', () => {
+  it('Jua 에 있는 글자는 Jua 로, 없는 글자는 Pretendard Bold 로 그린다', () => {
+    // '쀠' 는 Jua 에 없는 글자다.
+    expect(splitTextRuns('안녕 Hi 쀠!', 400, 'jua')).toEqual([
+      {text: '안녕 Hi ', fontFamily: 'Jua-Regular'},
+      {text: '쀠', fontFamily: 'Pretendard-Bold'},
+      {text: '!', fontFamily: 'Jua-Regular'},
+    ]);
+  });
+
+  it('가나·한자는 일본어 서체 Bold 로, 백틱은 Pretendard 로 그린다', () => {
+    expect(splitTextRuns('あ`', 400, 'jua')).toEqual([
+      {text: 'あ', fontFamily: 'ShinRetroMaruGothic-Bold'},
+      {text: '`', fontFamily: 'Pretendard-Bold'},
+    ]);
+  });
+
+  it('font 가 없으면 예전과 똑같이 그린다', () => {
+    expect(splitTextRuns('안녕', 400)).toEqual([
+      {text: '안녕', fontFamily: 'Pretendard-Regular'},
+    ]);
+  });
+});
+
+describe('hasJuaGlyph', () => {
+  it('KS X 1001 밖의 한글과 이모지는 없다고 본다', () => {
+    expect(hasJuaGlyph('가')).toBe(true);
+    expect(hasJuaGlyph('ㅃ')).toBe(true);
+    expect(hasJuaGlyph('♥')).toBe(true);
+    expect(hasJuaGlyph('똠')).toBe(false);
+    expect(hasJuaGlyph('😀')).toBe(false);
+    expect(hasJuaGlyph('`')).toBe(false);
   });
 });

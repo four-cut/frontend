@@ -36,6 +36,7 @@ import FrameNameDialog from '../frameBuilder/FrameNameDialog';
 import {PALETTE} from '../frameBuilder/palette';
 import {renderFrameDesign} from '../frameBuilder/renderFrameDesign';
 import {
+  JUA_FAMILY,
   normalizeWeight,
   splitTextRuns,
   TEXT_WEIGHTS,
@@ -551,7 +552,7 @@ export default function FrameBuilderScreen() {
           insetBottom={insets.bottom}
           onChangeContent={content => updateSelected({content})}
           onChangeFontSize={fontSize2 => updateSelected({fontSize: fontSize2})}
-          onChangeWeight={fontWeight => updateSelected({fontWeight})}
+          onChangeStyle={style => updateSelected(style)}
           onChangeColor={color => updateSelected({color})}
           onOpenColorPicker={() => setTextColorPickerOpen(true)}
           onDelete={removeSelected}
@@ -722,11 +723,13 @@ function FrameText({
     <RNText
       allowFontScaling={false}
       style={[styles.frameText, {fontSize: size, color: element.color}]}>
-      {splitTextRuns(element.content, element.fontWeight).map((run, index) => (
-        <RNText key={index} style={{fontFamily: run.fontFamily}}>
-          {run.text}
-        </RNText>
-      ))}
+      {splitTextRuns(element.content, element.fontWeight, element.font).map(
+        (run, index) => (
+          <RNText key={index} style={{fontFamily: run.fontFamily}}>
+            {run.text}
+          </RNText>
+        ),
+      )}
     </RNText>
   );
 }
@@ -908,12 +911,49 @@ function DraggableSticker({
   );
 }
 
+/**
+ * 굵기·서체 칩. 실제로 저장될 서체로 글자를 보여 준다
+ * (FrameText 와 같은 이유로 RN Text).
+ */
+function StyleChip({
+  active,
+  label,
+  sample,
+  fontFamily,
+  onPress,
+}: {
+  active: boolean;
+  label: string;
+  sample: string;
+  fontFamily: string | undefined;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{selected: active}}
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[styles.weightChip, active && styles.weightChipActive]}>
+      <RNText
+        style={[
+          styles.weightChipText,
+          {fontFamily},
+          active && styles.weightChipTextActive,
+        ]}>
+        {sample}
+      </RNText>
+    </Pressable>
+  );
+}
+
 type ToolbarProps = {
   element: TextElement;
   insetBottom: number;
   onChangeContent: (content: string) => void;
   onChangeFontSize: (fontSize: number) => void;
-  onChangeWeight: (weight: TextElement['fontWeight']) => void;
+  /** 굵기 칩이나 Jua 칩을 눌렀을 때. 굵기를 고르면 서체는 기본으로 돌아간다. */
+  onChangeStyle: (style: Pick<TextElement, 'fontWeight' | 'font'>) => void;
   onChangeColor: (color: string) => void;
   onOpenColorPicker: () => void;
   onDelete: () => void;
@@ -925,7 +965,7 @@ function TextStyleToolbar({
   insetBottom,
   onChangeContent,
   onChangeFontSize,
-  onChangeWeight,
+  onChangeStyle,
   onChangeColor,
   onOpenColorPicker,
   onDelete,
@@ -958,33 +998,34 @@ function TextStyleToolbar({
         </View>
 
         <View style={styles.controlGroup}>
-          <Text style={styles.controlLabel}>{t.frame.weightLabel}</Text>
+          <Text style={styles.controlLabel}>{t.frame.styleLabel}</Text>
           <View style={styles.weightChips}>
-            {TEXT_WEIGHTS.map(weight => {
-              const active = weight === normalizeWeight(element.fontWeight);
-              return (
-                <Pressable
-                  key={weight}
-                  accessibilityRole="button"
-                  accessibilityState={{selected: active}}
-                  accessibilityLabel={t.frame.weight[weight]}
-                  onPress={() => onChangeWeight(weight)}
-                  style={[styles.weightChip, active && styles.weightChipActive]}>
-                  {/* 실제로 저장될 서체로 보여 준다 (FrameText 와 같은 이유로 RN Text) */}
-                  <RNText
-                    style={[
-                      styles.weightChipText,
-                      {
-                        fontFamily: splitTextRuns(t.frame.sampleGlyph, weight)[0]
-                          ?.fontFamily,
-                      },
-                      active && styles.weightChipTextActive,
-                    ]}>
-                    {t.frame.sampleGlyph}
-                  </RNText>
-                </Pressable>
-              );
-            })}
+            {TEXT_WEIGHTS.map(weight => (
+              <StyleChip
+                key={weight}
+                active={
+                  !element.font &&
+                  weight === normalizeWeight(element.fontWeight)
+                }
+                label={t.frame.weight[weight]}
+                sample={t.frame.sampleGlyph}
+                fontFamily={
+                  splitTextRuns(t.frame.sampleGlyph, weight)[0]?.fontFamily
+                }
+                onPress={() =>
+                  onChangeStyle({fontWeight: weight, font: undefined})
+                }
+              />
+            ))}
+            <StyleChip
+              active={element.font === 'jua'}
+              label={t.frame.fontJua}
+              sample={t.frame.juaSampleGlyph}
+              fontFamily={JUA_FAMILY}
+              onPress={() =>
+                onChangeStyle({fontWeight: element.fontWeight, font: 'jua'})
+              }
+            />
           </View>
         </View>
       </View>

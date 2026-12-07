@@ -1,3 +1,4 @@
+import {JUA_NON_ASCII_GLYPHS} from './juaGlyphs';
 import type {TextElement} from './types';
 
 /**
@@ -14,6 +15,10 @@ import type {TextElement} from './types';
  *   어느 글자를 어느 서체로 그릴지를 여기서 정해 양쪽에 똑같이 넘긴다.
  *
  * 굵기는 서체 파일마다 하나라 세 단계(보통·중간·굵게)만 있다.
+ *
+ * 서체를 Jua(워드마크 서체)로 고를 수도 있다. Jua 에 없는 글자는 위 규칙대로
+ * Pretendard·일본어 서체로 그린다 — 굵기는 Jua 의 굵은 획과 가장 비슷한
+ * Bold 로 맞춘다.
  */
 
 /** 굵기 선택지. 서체 파일이 세 굵기뿐이라 이 셋만 고를 수 있다. */
@@ -41,8 +46,14 @@ export const TEXT_FONT_FAMILIES = {
   },
 } as const;
 
+export const JUA_FAMILY = 'Jua-Regular';
+
+/** Jua 로 고른 글자 중 Jua 에 없는 글자를 그릴 굵기. */
+const JUA_FALLBACK_WEIGHT: TextWeight = 700;
+
 export type TextFontFamily =
-  (typeof TEXT_FONT_FAMILIES)[keyof typeof TEXT_FONT_FAMILIES][TextWeight];
+  | (typeof TEXT_FONT_FAMILIES)[keyof typeof TEXT_FONT_FAMILIES][TextWeight]
+  | typeof JUA_FAMILY;
 
 /** Skia 가 서체 파일을 직접 읽어야 해서 패밀리 이름과 파일을 짝지어 둔다. */
 export const TEXT_FONT_FILES: Record<TextFontFamily, number> = {
@@ -52,7 +63,22 @@ export const TEXT_FONT_FILES: Record<TextFontFamily, number> = {
   'ShinRetroMaruGothic-Regular': require('../../assets/fonts/ShinRetroMaruGothic-Regular.ttf'),
   'ShinRetroMaruGothic-Medium': require('../../assets/fonts/ShinRetroMaruGothic-Medium.ttf'),
   'ShinRetroMaruGothic-Bold': require('../../assets/fonts/ShinRetroMaruGothic-Bold.ttf'),
+  'Jua-Regular': require('../../assets/fonts/Jua-Regular.ttf'),
 };
+
+let juaGlyphs: Set<string> | null = null;
+
+/** Jua 서체 파일에 이 글자가 있는지. */
+export function hasJuaGlyph(char: string): boolean {
+  const code = char.codePointAt(0)!;
+  if (code >= 0x20 && code <= 0x7e) {
+    return code !== 0x60; // '`' 만 없다.
+  }
+  if (!juaGlyphs) {
+    juaGlyphs = new Set(JUA_NON_ASCII_GLYPHS);
+  }
+  return juaGlyphs.has(char);
+}
 
 /**
  * Pretendard 에 없는 글자: CJK 기호·구두점, 가나, 한자, 전각·반각 형태.
@@ -70,13 +96,17 @@ export type TextRun = {text: string; fontFamily: TextFontFamily};
 export function splitTextRuns(
   content: string,
   weight: TextElement['fontWeight'],
+  font?: TextElement['font'],
 ): TextRun[] {
-  const normalized = normalizeWeight(weight);
+  const jua = font === 'jua';
+  const normalized = jua ? JUA_FALLBACK_WEIGHT : normalizeWeight(weight);
   const runs: TextRun[] = [];
   // for…of 는 코드 포인트 단위라 이모지 같은 서로게이트 쌍을 쪼개지 않는다.
   for (const char of content) {
-    const fontFamily =
-      TEXT_FONT_FAMILIES[JA_FONT_CHAR.test(char) ? 'ja' : 'ko'][normalized];
+    const fontFamily: TextFontFamily =
+      jua && hasJuaGlyph(char)
+        ? JUA_FAMILY
+        : TEXT_FONT_FAMILIES[JA_FONT_CHAR.test(char) ? 'ja' : 'ko'][normalized];
     const last = runs[runs.length - 1];
     if (last && last.fontFamily === fontFamily) {
       last.text += char;

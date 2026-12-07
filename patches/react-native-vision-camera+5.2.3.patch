@@ -1,0 +1,26 @@
+diff --git a/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/hybrids/outputs/HybridPhotoOutput.kt b/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/hybrids/outputs/HybridPhotoOutput.kt
+index f3bdfe3..535bf20 100644
+--- a/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/hybrids/outputs/HybridPhotoOutput.kt
++++ b/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/hybrids/outputs/HybridPhotoOutput.kt
+@@ -161,7 +161,9 @@ class HybridPhotoOutput(
+ 
+       // 1. Get settings
+       val isMirrored = shouldMirror()
+-      val enableShutterSound = (settings.enableShutterSound ?: true) || CameraInfo.mustPlayShutterSound()
++      // [fourcut 패치] 원본은 뒤에 `|| CameraInfo.mustPlayShutterSound()` 를 붙여, 촬영음이
++      // 필수인 지역(한국·일본) 기기에서는 enableShutterSound = false 를 무시했다.
++      val enableShutterSound = settings.enableShutterSound ?: true
+       imageCapture.flashMode = settings.flashMode?.toFlashMode() ?: ImageCapture.FLASH_MODE_OFF
+       val location =
+         if (settings.location != null) {
+@@ -228,8 +230,8 @@ class HybridPhotoOutput(
+ 
+       // 1. Get settings
+       val isMirrored = shouldMirror()
+-      val enableShutterSound =
+-        (settings.enableShutterSound ?: true) || CameraInfo.mustPlayShutterSound()
++      // [fourcut 패치] 위 capturePhoto 와 같다. 앱이 넘긴 값을 그대로 따른다.
++      val enableShutterSound = settings.enableShutterSound ?: true
+       imageCapture.flashMode = settings.flashMode?.toFlashMode() ?: ImageCapture.FLASH_MODE_OFF
+       val location =
+         if (settings.location != null) {

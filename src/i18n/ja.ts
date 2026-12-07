@@ -54,6 +54,7 @@ const ja: Strings = {
     language: '言語',
     /** 設定・アカウント */
     account: 'アカウント',
+    signIn: 'ログイン',
     signOut: 'ログアウト',
     deleteAccount: '退会する',
     deleteTitle: '本当に退会しますか？',
@@ -157,6 +158,9 @@ const ja: Strings = {
     sharePhoto: '写真',
     shareVideo: '動画',
     openSettings: '設定で許可する',
+    permissionTitle: '写真へのアクセスを許可してください',
+    permissionBody:
+      '4カット写真を写真アプリに保存するには、写真へのアクセス許可が必要です。\n設定で許可してから、もう一度保存してください。',
 
     print: '印刷',
     printing: '印刷中',
@@ -258,7 +262,9 @@ const ja: Strings = {
       700: '極太',
     },
     sizeLabel: 'サイズ',
-    weightLabel: '太さ',
+    styleLabel: '文字',
+    fontJua: 'Jua 書体',
+    juaSampleGlyph: 'A',
   },
 
   stickers: {

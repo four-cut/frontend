@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 import {Text} from '../components/AppText';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {useOrientation} from 'react-native-vision-camera';
 
 import {
   fetchFrameDetail,
@@ -23,6 +22,7 @@ import {
 } from '../api/frames';
 import {STRIP_MIME} from '../capture/composeStrip';
 import {ALBUM_NAME} from '../capture/saveToAlbum';
+import {useDeviceOrientation} from '../capture/useDeviceOrientation';
 import {DOWNLOAD_LINK_DAYS} from '../config/download';
 import {useT} from '../i18n';
 import type {FrameDesign} from '../frameBuilder/types';
@@ -84,7 +84,7 @@ export default function LogoSelectScreen() {
   const cardInnerWidth = cardWidth - FRAME_CARD_BORDER * 2;
   // 가로로 찍었으면 사용자는 폰을 눕힌 채로 여기까지 온다. 촬영·사진 고르기와
   // 같은 방식으로 내용을 돌려 준다.
-  const deviceOrientation = useOrientation('device');
+  const deviceOrientation = useDeviceOrientation();
   const [previewAreaHeight, setPreviewAreaHeight] = useState(0);
   const {
     layout,

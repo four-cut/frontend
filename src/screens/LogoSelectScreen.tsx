@@ -1,4 +1,10 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -20,6 +26,7 @@ import {
   fetchFrames,
   type FrameSummary,
 } from '../api/frames';
+import {preloadSaveAd, showSaveAd} from '../ads/saveAd';
 import {STRIP_MIME} from '../capture/composeStrip';
 import {ALBUM_NAME} from '../capture/saveToAlbum';
 import {useDeviceOrientation} from '../capture/useDeviceOrientation';
@@ -212,6 +219,19 @@ export default function LogoSelectScreen() {
     trackTempFile,
   });
   const albumSave = useStripSave(strip, video);
+
+  // 저장 광고(실험). 받는 데 몇 초 걸려서 화면에 들어올 때 미리 받아 둔다.
+  // 광고는 저장이 끝난 뒤에 띄운다. 광고가 없거나 실패해도 저장에는 영향이
+  // 없다. 끄려면 config/ads.ts 의 ADS_ENABLED.
+  useEffect(() => {
+    preloadSaveAd();
+  }, []);
+  const {save: saveToAlbum} = albumSave;
+  const handleSave = useCallback(async () => {
+    if (await saveToAlbum()) {
+      await showSaveAd();
+    }
+  }, [saveToAlbum]);
   const qr = useQrDelivery(strip, video);
   // 저장을 마치면 저장 칸이 공유로 바뀐다. 바뀌는 순간 버튼이 튀어서 알아챈다.
   const showShare = albumSave.status === 'saved';
@@ -509,7 +529,7 @@ export default function LogoSelectScreen() {
           icon={showShare ? 'share' : 'save'}
           label={showShare ? t.common.share : saveLabel}
           disabled={!strip || albumSave.status === 'saving'}
-          onPress={showShare ? handleShare : albumSave.save}
+          onPress={showShare ? handleShare : handleSave}
         />
         {/* 사진(스트립)만 있어도 QR 을 만들 수 있다. 영상은 있으면 같이 올린다. */}
         <ActionButton

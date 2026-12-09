@@ -220,16 +220,23 @@ export default function LogoSelectScreen() {
   });
   const albumSave = useStripSave(strip, video);
 
-  // 저장 광고(실험). 받는 데 몇 초 걸려서 화면에 들어올 때 미리 받아 둔다.
-  // 광고는 저장이 끝난 뒤에 띄운다. 광고가 없거나 실패해도 저장에는 영향이
-  // 없다. 끄려면 config/ads.ts 의 ADS_ENABLED.
+  // 저장 광고(실험). 앱이 켜질 때 받아 두고, 저장이 끝난 뒤에 띄운다. 여기서도
+  // 한 번 더 부르는 건 앞에서 못 받았을 때(오프라인 등) 다시 받으려는 것이다.
+  // 광고가 없거나 실패해도 저장에는 영향이 없다. 끄려면 config/ads.ts 의
+  // ADS_ENABLED.
+  const mounted = useRef(true);
   useEffect(() => {
+    mounted.current = true;
     preloadSaveAd();
+    return () => {
+      mounted.current = false;
+    };
   }, []);
   const {save: saveToAlbum} = albumSave;
   const handleSave = useCallback(async () => {
     if (await saveToAlbum()) {
-      await showSaveAd();
+      // 광고를 기다리는 동안 화면을 떠났으면 띄우지 않는다.
+      await showSaveAd(() => mounted.current);
     }
   }, [saveToAlbum]);
   const qr = useQrDelivery(strip, video);

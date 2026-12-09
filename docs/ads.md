@@ -56,12 +56,17 @@
     `app.json` 에 `user_tracking_usage_description`, `sk_ad_network_items` 를
     넣고 광고를 요청하기 전에 권한을 묻는다. 지금은 맞춤이 아닌 광고만
     요청해서 넣지 않았다.
-- **개인정보처리방침**(`docs/privacy-policy.md`): 광고 SDK(Google AdMob)가
-  광고 ID·기기 정보를 수집한다는 내용과 Google 로의 제공을 적는다.
+- **개인정보처리방침·이용약관**: 광고 내용은 이 브랜치에 이미 넣었다
+  (`docs/privacy-policy.md` 제1조 1-4·제10조, `docs/terms-of-service.md` 제6조
+  제4항). 시행일을 "광고 버전 출시일"로 적어 뒀으니, **출시일이 정해지면 실제
+  날짜로 바꾼다.** 법상 변경 7일 전에 공지해야 하므로, 출시 7일 전에는 공개
+  페이지(release 브랜치)에 올라가 있어야 한다.
 - **유럽 사용자**에게도 낼 거면 동의 창(UMP)을 붙여야 한다. 한국·일본만이면
   필수는 아니다.
-- **app-ads.txt**: AdMob 이 요구한다. 개발자 웹사이트(스토어에 적은 주소)
-  루트에 올린다.
+- **app-ads.txt**: `https://fourcut.duckdns.org/app-ads.txt` 에 올라가 있다
+  (백엔드 저장소 `src/main/resources/static/app-ads.txt`). AdMob 은 스토어의 개발자
+  웹사이트 호스트 루트만 본다. Play 는 "웹사이트", App Store 는 "마케팅 URL" 에
+  `https://fourcut.duckdns.org/` 를 적는다.
 - 정책: 전면 광고는 자연스러운 전환 지점에만 띄워야 한다. 저장이 끝난 직후는
   괜찮지만, 앱을 켜자마자 띄우거나 버튼을 누르려는 순간에 덮으면 정책
   위반이다.

@@ -1,4 +1,8 @@
 {
   "name": "fourcut",
-  "displayName": "fourcut"
+  "displayName": "fourcut",
+  "react-native-google-mobile-ads": {
+    "android_app_id": "ca-app-pub-1119181476061378~4941453911",
+    "ios_app_id": "ca-app-pub-1119181476061378~8568642077"
+  }
 }

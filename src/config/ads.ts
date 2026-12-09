@@ -4,7 +4,7 @@ import {Platform} from 'react-native';
  * 광고를 켤지. false 면 광고 SDK 를 초기화하지 않고 광고 요청도 보내지 않는다.
  * 저장은 광고와 상관없이 그대로 된다.
  *
- * 실험용이다. 스토어에 내기 전에 할 일은 docs/ads.md 에 있다.
+ * 운영 방법과 스토어에 내기 전에 할 일은 docs/ads.md 에 있다.
  */
 export const ADS_ENABLED: boolean = true;
 

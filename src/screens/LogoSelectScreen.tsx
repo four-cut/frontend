@@ -220,7 +220,7 @@ export default function LogoSelectScreen() {
   });
   const albumSave = useStripSave(strip, video);
 
-  // 저장 광고(실험). 앱이 켜질 때 받아 두고, 저장이 끝난 뒤에 띄운다. 여기서도
+  // 저장 광고. 앱이 켜질 때 받아 두고, 저장이 끝난 뒤에 띄운다. 여기서도
   // 한 번 더 부르는 건 앞에서 못 받았을 때(오프라인 등) 다시 받으려는 것이다.
   // 광고가 없거나 실패해도 저장에는 영향이 없다. 끄려면 config/ads.ts 의
   // ADS_ENABLED.

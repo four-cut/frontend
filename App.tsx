@@ -32,7 +32,7 @@ export default function App() {
     initLocale().finally(() => setReady(true));
   }, []);
 
-  // 저장 광고(실험)는 받는 데 몇 초 걸린다. 결과 화면에서 받기 시작하면 바로
+  // 저장 광고는 받는 데 몇 초 걸린다. 결과 화면에서 받기 시작하면 바로
   // 저장하는 사람에게는 늦어서 앱이 켜질 때 받아 둔다. 꺼 두면 아무것도 안 한다.
   useEffect(() => {
     preloadSaveAd();

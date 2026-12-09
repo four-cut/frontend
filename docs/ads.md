@@ -1,7 +1,6 @@
-# 광고 (실험)
+# 광고
 
 사진을 앨범에 저장한 뒤 전면 광고(AdMob Interstitial)를 한 번 띄운다.
-`feat/ads-experiment` 브랜치에만 있고 main 에는 합치지 않았다.
 
 ## 켜고 끄기
 

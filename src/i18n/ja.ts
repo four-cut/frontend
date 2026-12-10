@@ -263,8 +263,7 @@ const ja: Strings = {
     },
     sizeLabel: 'サイズ',
     styleLabel: '文字',
-    fontJua: 'Jua 書体',
-    juaSampleGlyph: 'A',
+    fontGanpan: 'カンパン体',
   },
 
   stickers: {

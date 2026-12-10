@@ -1,3 +1,4 @@
+import {GANPAN_RANGES} from './ganpanGlyphs';
 import {JUA_NON_ASCII_GLYPHS} from './juaGlyphs';
 import type {TextElement} from './types';
 
@@ -16,9 +17,12 @@ import type {TextElement} from './types';
  *
  * 굵기는 서체 파일마다 하나라 세 단계(보통·중간·굵게)만 있다.
  *
- * 서체를 Jua(워드마크 서체)로 고를 수도 있다. Jua 에 없는 글자는 위 규칙대로
- * Pretendard·일본어 서체로 그린다 — 굵기는 Jua 의 굵은 획과 가장 비슷한
- * Bold 로 맞춘다.
+ * 서체를 간판체(KCC-Ganpan)로 고를 수도 있다. 간판체에 없는 글자(한자,
+ * 이모지 등)는 위 규칙대로 Pretendard·일본어 서체로 그린다 — 굵기는 간판체의
+ * 굵은 획과 가장 비슷한 Bold 로 맞춘다.
+ *
+ * 예전에는 Jua(워드마크 서체)를 고를 수 있었다. 지금은 고르는 칩이 없지만
+ * 그때 저장한 프레임이 그대로 그려지도록 'jua' 도 계속 읽는다.
  */
 
 /** 굵기 선택지. 서체 파일이 세 굵기뿐이라 이 셋만 고를 수 있다. */
@@ -47,13 +51,15 @@ export const TEXT_FONT_FAMILIES = {
 } as const;
 
 export const JUA_FAMILY = 'Jua-Regular';
+export const GANPAN_FAMILY = 'KCC-Ganpan';
 
-/** Jua 로 고른 글자 중 Jua 에 없는 글자를 그릴 굵기. */
-const JUA_FALLBACK_WEIGHT: TextWeight = 700;
+/** 간판체·Jua 로 고른 글자 중 그 서체에 없는 글자를 그릴 굵기. */
+const DISPLAY_FALLBACK_WEIGHT: TextWeight = 700;
 
 export type TextFontFamily =
   | (typeof TEXT_FONT_FAMILIES)[keyof typeof TEXT_FONT_FAMILIES][TextWeight]
-  | typeof JUA_FAMILY;
+  | typeof JUA_FAMILY
+  | typeof GANPAN_FAMILY;
 
 /** Skia 가 서체 파일을 직접 읽어야 해서 패밀리 이름과 파일을 짝지어 둔다. */
 export const TEXT_FONT_FILES: Record<TextFontFamily, number> = {
@@ -64,6 +70,7 @@ export const TEXT_FONT_FILES: Record<TextFontFamily, number> = {
   'ShinRetroMaruGothic-Medium': require('../../assets/fonts/ShinRetroMaruGothic-Medium.ttf'),
   'ShinRetroMaruGothic-Bold': require('../../assets/fonts/ShinRetroMaruGothic-Bold.ttf'),
   'Jua-Regular': require('../../assets/fonts/Jua-Regular.ttf'),
+  'KCC-Ganpan': require('../../assets/fonts/KCC-Ganpan.otf'),
 };
 
 let juaGlyphs: Set<string> | null = null;
@@ -79,6 +86,33 @@ export function hasJuaGlyph(char: string): boolean {
   }
   return juaGlyphs.has(char);
 }
+
+/** 간판체 서체 파일에 이 글자가 있는지. 구간 목록을 이진 탐색한다. */
+export function hasGanpanGlyph(char: string): boolean {
+  const code = char.codePointAt(0)!;
+  let low = 0;
+  let high = GANPAN_RANGES.length / 2 - 1;
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    if (code < GANPAN_RANGES[mid * 2]) {
+      high = mid - 1;
+    } else if (code > GANPAN_RANGES[mid * 2 + 1]) {
+      low = mid + 1;
+    } else {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** 굵기 대신 고르는 서체. 이 서체에 없는 글자는 기본 서체로 그린다. */
+const DISPLAY_FONTS: Record<
+  NonNullable<TextElement['font']>,
+  {family: TextFontFamily; has: (char: string) => boolean}
+> = {
+  ganpan: {family: GANPAN_FAMILY, has: hasGanpanGlyph},
+  jua: {family: JUA_FAMILY, has: hasJuaGlyph},
+};
 
 /**
  * Pretendard 에 없는 글자: CJK 기호·구두점, 가나, 한자, 전각·반각 형태.
@@ -98,14 +132,16 @@ export function splitTextRuns(
   weight: TextElement['fontWeight'],
   font?: TextElement['font'],
 ): TextRun[] {
-  const jua = font === 'jua';
-  const normalized = jua ? JUA_FALLBACK_WEIGHT : normalizeWeight(weight);
+  const display = font ? DISPLAY_FONTS[font] : undefined;
+  const normalized = display
+    ? DISPLAY_FALLBACK_WEIGHT
+    : normalizeWeight(weight);
   const runs: TextRun[] = [];
   // for…of 는 코드 포인트 단위라 이모지 같은 서로게이트 쌍을 쪼개지 않는다.
   for (const char of content) {
     const fontFamily: TextFontFamily =
-      jua && hasJuaGlyph(char)
-        ? JUA_FAMILY
+      display?.has(char)
+        ? display.family
         : TEXT_FONT_FAMILIES[JA_FONT_CHAR.test(char) ? 'ja' : 'ko'][normalized];
     const last = runs[runs.length - 1];
     if (last && last.fontFamily === fontFamily) {

@@ -23,6 +23,7 @@
 		8DDDA43216A0E542FC30D19F /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 3CDAE8A8F910ED0C426FC66C /* InfoPlist.strings */; };
 		925CB92544F569CDCC8AE951 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		AFD170C9B42D4AF7BBFE9AB3 /* Jua-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 836D38C3E7D941C4ACCD4F98 /* Jua-Regular.ttf */; };
+		4C4A0E1B9D2F4B6A8E3C7A11 /* KCC-Ganpan.otf in Resources */ = {isa = PBXBuildFile; fileRef = 4C4A0E1B9D2F4B6A8E3C7A12 /* KCC-Ganpan.otf */; };
 		C6671FD615FBA0A1D9A1267B /* PrintModule.mm in Sources */ = {isa = PBXBuildFile; fileRef = 7CED7071CBF5A4AF3C10C225 /* PrintModule.mm */; };
 		CE63DDEB231843E4A2181FDE /* Pretendard-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5389A4E41F3D4A929C20909A /* Pretendard-SemiBold.ttf */; };
 		E7493E822F024E13973C0D76 /* Pretendard-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E0831DDDD6474DB087A342D0 /* Pretendard-Regular.ttf */; };
@@ -49,6 +50,7 @@
 		7BDEE4E4C85AC2CC21C7CDAA /* ja */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ja; path = fourcut/ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		7CED7071CBF5A4AF3C10C225 /* PrintModule.mm */ = {isa = PBXFileReference; includeInIndex = 1; name = PrintModule.mm; path = fourcut/PrintModule.mm; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = fourcut/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		4C4A0E1B9D2F4B6A8E3C7A12 /* KCC-Ganpan.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "KCC-Ganpan.otf"; path = "../assets/fonts/KCC-Ganpan.otf"; sourceTree = "<group>"; };
 		836D38C3E7D941C4ACCD4F98 /* Jua-Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Jua-Regular.ttf"; path = "../assets/fonts/Jua-Regular.ttf"; sourceTree = "<group>"; };
 		8890745167A25D164381F1A2 /* MediaFileModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = MediaFileModule.h; path = fourcut/MediaFileModule.h; sourceTree = "<group>"; };
 		B4A2499192104A95A7A38989 /* ShinRetroMaruGothic-Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "ShinRetroMaruGothic-Regular.ttf"; path = "../assets/fonts/ShinRetroMaruGothic-Regular.ttf"; sourceTree = "<group>"; };
@@ -144,6 +146,7 @@
 			isa = PBXGroup;
 			children = (
 				836D38C3E7D941C4ACCD4F98 /* Jua-Regular.ttf */,
+				4C4A0E1B9D2F4B6A8E3C7A12 /* KCC-Ganpan.otf */,
 				013043A99A7A42109AF9D601 /* Pretendard-Bold.ttf */,
 				E0831DDDD6474DB087A342D0 /* Pretendard-Regular.ttf */,
 				5389A4E41F3D4A929C20909A /* Pretendard-SemiBold.ttf */,
@@ -226,6 +229,7 @@
 				925CB92544F569CDCC8AE951 /* PrivacyInfo.xcprivacy in Resources */,
 				8DDDA43216A0E542FC30D19F /* InfoPlist.strings in Resources */,
 				AFD170C9B42D4AF7BBFE9AB3 /* Jua-Regular.ttf in Resources */,
+				4C4A0E1B9D2F4B6A8E3C7A11 /* KCC-Ganpan.otf in Resources */,
 				3D64608691404E0D985D5984 /* Pretendard-Bold.ttf in Resources */,
 				E7493E822F024E13973C0D76 /* Pretendard-Regular.ttf in Resources */,
 				CE63DDEB231843E4A2181FDE /* Pretendard-SemiBold.ttf in Resources */,

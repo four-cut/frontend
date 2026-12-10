@@ -36,7 +36,7 @@ import FrameNameDialog from '../frameBuilder/FrameNameDialog';
 import {PALETTE} from '../frameBuilder/palette';
 import {renderFrameDesign} from '../frameBuilder/renderFrameDesign';
 import {
-  JUA_FAMILY,
+  GANPAN_FAMILY,
   normalizeWeight,
   splitTextRuns,
   TEXT_WEIGHTS,
@@ -952,7 +952,7 @@ type ToolbarProps = {
   insetBottom: number;
   onChangeContent: (content: string) => void;
   onChangeFontSize: (fontSize: number) => void;
-  /** 굵기 칩이나 Jua 칩을 눌렀을 때. 굵기를 고르면 서체는 기본으로 돌아간다. */
+  /** 굵기 칩이나 간판체 칩을 눌렀을 때. 굵기를 고르면 서체는 기본으로 돌아간다. */
   onChangeStyle: (style: Pick<TextElement, 'fontWeight' | 'font'>) => void;
   onChangeColor: (color: string) => void;
   onOpenColorPicker: () => void;
@@ -1018,12 +1018,12 @@ function TextStyleToolbar({
               />
             ))}
             <StyleChip
-              active={element.font === 'jua'}
-              label={t.frame.fontJua}
-              sample={t.frame.juaSampleGlyph}
-              fontFamily={JUA_FAMILY}
+              active={element.font === 'ganpan'}
+              label={t.frame.fontGanpan}
+              sample={t.frame.sampleGlyph}
+              fontFamily={GANPAN_FAMILY}
               onPress={() =>
-                onChangeStyle({fontWeight: element.fontWeight, font: 'jua'})
+                onChangeStyle({fontWeight: element.fontWeight, font: 'ganpan'})
               }
             />
           </View>

@@ -36,7 +36,10 @@ async function mount(initial: Props) {
       ReactTestRenderer.act(async () => {
         renderer.update(<Probe {...props} />);
       }),
-    run: (fn: () => Promise<void>) => ReactTestRenderer.act(fn),
+    run: (fn: () => Promise<unknown>) =>
+      ReactTestRenderer.act(async () => {
+        await fn();
+      }),
   };
 }
 

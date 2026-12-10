@@ -281,12 +281,10 @@ const ko = {
     },
     /** 편집 툴바의 조절 묶음 라벨 */
     sizeLabel: '크기',
-    /** 굵기 칩 셋과 Jua 칩을 묶은 조절 묶음 라벨 */
+    /** 굵기 칩 셋과 간판체 칩을 묶은 조절 묶음 라벨 */
     styleLabel: '글씨',
-    /** Jua 칩의 접근성 이름 */
-    fontJua: '주아체',
-    /** Jua 칩에 보여 줄 글자. Jua 에 가나가 없어 일본어에서는 라틴 글자를 쓴다. */
-    juaSampleGlyph: '가',
+    /** 간판체 칩의 접근성 이름 */
+    fontGanpan: '간판체',
   },
 
   /**
@@ -326,6 +324,17 @@ const ko = {
   frameNames: {
     basicPortrait: '베이직 세로형',
     basicLandscape: '베이직 가로형',
+  },
+
+  /** 새 버전 안내 (update/useUpdatePrompt.ts) */
+  update: {
+    requiredTitle: '업데이트가 필요해요',
+    requiredBody:
+      '지금 버전은 더 이상 쓸 수 없어요. 최신 버전으로 업데이트해 주세요.',
+    optionalTitle: '새 버전이 나왔어요',
+    optionalBody: '최신 버전으로 업데이트하면 더 안정적으로 쓸 수 있어요.',
+    update: '업데이트',
+    later: '나중에',
   },
 
   errors: {

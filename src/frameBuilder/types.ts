@@ -9,10 +9,11 @@ export type TextElement = {
   fontWeight: 400 | 500 | 600 | 700;
   /**
    * 서체. 없으면 기본(Pretendard)이다 — 이 값이 생기기 전에 저장된 프레임도
-   * 그대로 읽히게 선택 값으로 둔다. 'jua' 는 워드마크 서체(Jua)로, 굵기가
-   * 하나뿐이라 fontWeight 는 무시한다(textFonts.splitTextRuns).
+   * 그대로 읽히게 선택 값으로 둔다. 'ganpan' 은 KCC간판체, 'jua' 는 예전에
+   * 고를 수 있던 워드마크 서체(Jua)다. 둘 다 굵기가 하나뿐이라 fontWeight 는
+   * 무시한다(textFonts.splitTextRuns).
    */
-  font?: 'jua';
+  font?: 'ganpan' | 'jua';
   color: string;
 };
 

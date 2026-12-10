@@ -1,0 +1,12 @@
+{
+  "android": {
+    "latest": "0.1.3",
+    "min": "0.1.0",
+    "storeUrl": "https://play.google.com/store/apps/details?id=com.fourcut.app"
+  },
+  "ios": {
+    "latest": "0.1.0",
+    "min": "0.1.0",
+    "storeUrl": null
+  }
+}

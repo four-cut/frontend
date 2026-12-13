@@ -263,8 +263,7 @@ const ja: Strings = {
     },
     sizeLabel: 'サイズ',
     styleLabel: '文字',
-    fontJua: 'Jua 書体',
-    juaSampleGlyph: 'A',
+    fontGanpan: 'カンパン体',
   },
 
   stickers: {
@@ -294,6 +293,17 @@ const ja: Strings = {
   frameNames: {
     basicPortrait: 'ベーシック縦型',
     basicLandscape: 'ベーシック横型',
+  },
+
+  update: {
+    requiredTitle: 'アップデートが必要です',
+    requiredBody:
+      'このバージョンは使えなくなりました。\n最新版にアップデートしてください。',
+    optionalTitle: '新しいバージョンがあります',
+    optionalBody:
+      '最新版にアップデートすると、\nより快適にご利用いただけます。',
+    update: 'アップデート',
+    later: 'あとで',
   },
 
   errors: {

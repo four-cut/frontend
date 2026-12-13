@@ -77,9 +77,10 @@ export function useStripSave(strip: string | null, video: string | null) {
       ? 'failed'
       : 'idle';
 
-  const save = useCallback(async () => {
+  /** 이번 호출로 앨범에 넣었으면 true. 실패했거나 할 게 없었으면 false 다. */
+  const save = useCallback(async (): Promise<boolean> => {
     if (!strip || busy || savedStrip === strip) {
-      return;
+      return false;
     }
     setBusy('photo');
     setPhotoError(null);
@@ -91,10 +92,12 @@ export function useStripSave(strip: string | null, video: string | null) {
         setSavedVideo(pendingVideo);
       }
       buzz();
+      return true;
     } catch (error) {
       const message = errorMessage(t, error, t.result.saveFailed);
       setPhotoError({uri: strip, message});
       promptOpenSettings(t, message);
+      return false;
     } finally {
       setBusy(null);
     }

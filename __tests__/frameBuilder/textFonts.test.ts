@@ -1,4 +1,5 @@
 import {
+  hasGanpanGlyph,
   hasJuaGlyph,
   normalizeWeight,
   splitTextRuns,
@@ -68,5 +69,29 @@ describe('hasJuaGlyph', () => {
     expect(hasJuaGlyph('똠')).toBe(false);
     expect(hasJuaGlyph('😀')).toBe(false);
     expect(hasJuaGlyph('`')).toBe(false);
+  });
+});
+
+describe('간판체', () => {
+  it('한글은 모두 간판체로, 한자·이모지는 기본 서체 Bold 로 그린다', () => {
+    // '똠' 은 Jua 에는 없지만 간판체에는 있다.
+    expect(splitTextRuns('똠 Hi あ漢😀', 400, 'ganpan')).toEqual([
+      {text: '똠 Hi あ', fontFamily: 'KCC-Ganpan'},
+      {text: '漢', fontFamily: 'ShinRetroMaruGothic-Bold'},
+      {text: '😀', fontFamily: 'Pretendard-Bold'},
+    ]);
+  });
+});
+
+describe('hasGanpanGlyph', () => {
+  it('구간 끝 글자까지 맞게 찾는다', () => {
+    expect(hasGanpanGlyph(' ')).toBe(true); // 첫 구간의 시작
+    expect(hasGanpanGlyph('~')).toBe(true); // 첫 구간의 끝
+    expect(hasGanpanGlyph('가')).toBe(true);
+    expect(hasGanpanGlyph('힣')).toBe(true);
+    expect(hasGanpanGlyph('ア')).toBe(true);
+    expect(hasGanpanGlyph('漢')).toBe(false);
+    expect(hasGanpanGlyph('😀')).toBe(false);
+    expect(hasGanpanGlyph('\u0001')).toBe(false);
   });
 });

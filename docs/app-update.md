@@ -8,8 +8,8 @@
 
 ```json
 {
-  "android": {"latest": "0.1.3", "min": "0.1.0", "storeUrl": "https://play.google.com/store/apps/details?id=com.fourcut.app"},
-  "ios":     {"latest": "0.1.0", "min": "0.1.0", "storeUrl": null}
+  "android": {"latest": "0.1.1", "min": "0.1.0", "storeUrl": "https://play.google.com/store/apps/details?id=com.fourcut.app"},
+  "ios":     {"latest": "0.1.0", "min": "0.1.0", "storeUrl": "https://apps.apple.com/app/id6828482327"}
 }
 ```
 
@@ -33,7 +33,7 @@
 
 ## 알아 둘 것
 
-- 이 기능이 들어간 버전부터 안내가 뜬다. 그 전 버전(0.1.3 이하)은 이 파일을
+- 이 기능이 들어간 버전부터 안내가 뜬다. 그 전 버전(0.x)은 이 파일을
   읽지 않는다.
 - 파일을 못 받거나(오프라인) 모양이 틀리면 앱은 아무것도 안내하지 않고 그대로
   쓴다. `__tests__/update/versionFile.test.ts` 가 모양을 검사한다.

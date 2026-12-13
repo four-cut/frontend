@@ -1,16 +1,17 @@
 /**
  * 업데이트 안내 창이 규칙대로 뜨는지 본다.
  *
- * - 필수: 닫을 수 없고 버튼이 하나다. 앱으로 돌아오면 다시 뜬다.
+ * - 필수: 닫을 수 없고 버튼이 하나다. 스토어에 다녀와도 그대로 떠 있다.
  * - 권장: "나중에" 를 누른 버전은 다시 권하지 않는다.
  * - 버전 정보를 못 받으면 아무것도 띄우지 않는다.
  */
 import React from 'react';
-import {Alert, AppState, Linking} from 'react-native';
+import {AppState, BackHandler, Linking} from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import ko from '../../src/i18n/ko';
+import UpdateDialog from '../../src/update/UpdateDialog';
 import {useUpdatePrompt} from '../../src/update/useUpdatePrompt';
 import type {VersionInfo} from '../../src/update/updatePolicy';
 
@@ -29,29 +30,77 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   default: {getItem: jest.fn(), setItem: jest.fn()},
 }));
 
-type Button = {text?: string; onPress?: () => void};
-let alertSpy: jest.SpyInstance;
 let openSpy: jest.SpyInstance;
 let appStateListener: ((state: string) => void) | undefined;
+let backListener: (() => boolean | null | undefined) | undefined;
+let app: ReactTestRenderer.ReactTestRenderer | undefined;
 
 function Probe() {
-  useUpdatePrompt();
-  return null;
+  const prompt = useUpdatePrompt();
+  return prompt ? <UpdateDialog {...prompt} /> : null;
 }
 
 async function launch() {
+  await close();
   await ReactTestRenderer.act(async () => {
-    ReactTestRenderer.create(<Probe />);
+    app = ReactTestRenderer.create(<Probe />);
   });
 }
 
-/** 마지막으로 뜬 창의 버튼을 누른다. */
-async function press(label: string) {
-  const buttons = alertSpy.mock.calls.at(-1)?.[2] as Button[];
-  const button = buttons.find(candidate => candidate.text === label);
+async function close() {
   await ReactTestRenderer.act(async () => {
-    button?.onPress?.();
+    app?.unmount();
   });
+  app = undefined;
+}
+
+/** 화면에 보이는 글자. 창이 없으면 빈 배열이다. */
+function texts(): string[] {
+  const found: string[] = [];
+  const walk = (node: unknown) => {
+    if (typeof node === 'string') {
+      found.push(node);
+    } else if (Array.isArray(node)) {
+      node.forEach(walk);
+    } else if (node) {
+      walk((node as {children: unknown}).children);
+    }
+  };
+  walk(app?.toJSON());
+  return found;
+}
+
+/** 창의 누르는 곳들. 맨 앞이 바깥 영역이다. */
+function pressables() {
+  return app!.root.findAll(
+    node => node.props.accessibilityRole === 'button' && 'onPress' in node.props,
+  );
+}
+
+/** 글자가 label 인 버튼을 누른다. */
+async function press(label: string) {
+  const button = pressables().find(
+    candidate =>
+      candidate.findAll(node => node.props.children === label).length > 0,
+  );
+  await ReactTestRenderer.act(async () => {
+    button!.props.onPress();
+  });
+}
+
+/** 창 바깥(맨 뒤에 깔린 영역)을 누른다. */
+async function pressOutside() {
+  await ReactTestRenderer.act(async () => {
+    pressables()[0].props.onPress?.();
+  });
+}
+
+async function pressBack() {
+  let handled: boolean | null | undefined;
+  await ReactTestRenderer.act(async () => {
+    handled = backListener?.();
+  });
+  return handled;
 }
 
 async function returnToApp() {
@@ -75,9 +124,16 @@ beforeEach(() => {
       store.set(key, value);
     },
   );
-  alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   openSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   appStateListener = undefined;
+  backListener = undefined;
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation(((
+    _type: string,
+    listener: () => boolean,
+  ) => {
+    backListener = listener;
+    return {remove: () => {}};
+  }) as never);
   jest.spyOn(AppState, 'addEventListener').mockImplementation(((
     _type: string,
     listener: (state: string) => void,
@@ -87,115 +143,109 @@ beforeEach(() => {
   }) as never);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await close();
   jest.restoreAllMocks();
 });
 
+const REQUIRED = {latest: '1.2.0', min: '1.1.0', storeUrl: STORE};
+const OPTIONAL = {latest: '1.1.0', min: '0.5.0', storeUrl: STORE};
+
 test('최신 버전이면 아무것도 띄우지 않는다', async () => {
-  mockFetchVersionInfo.mockResolvedValue({
-    latest: '1.0.0',
-    min: '0.5.0',
-    storeUrl: STORE,
-  });
+  mockFetchVersionInfo.mockResolvedValue({...OPTIONAL, latest: '1.0.0'});
   await launch();
-  expect(alertSpy).not.toHaveBeenCalled();
+  expect(texts()).toEqual([]);
 });
 
 test('버전 정보를 못 받으면 아무것도 띄우지 않는다', async () => {
   mockFetchVersionInfo.mockResolvedValue(null);
   await launch();
-  expect(alertSpy).not.toHaveBeenCalled();
+  expect(texts()).toEqual([]);
 });
 
-test('필수: 닫을 수 없는 창에 버튼 하나, 누르면 스토어를 연다', async () => {
-  mockFetchVersionInfo.mockResolvedValue({
-    latest: '1.2.0',
-    min: '1.1.0',
-    storeUrl: STORE,
-  });
+test('필수: 버튼은 업데이트 하나, 누르면 스토어를 열고 창은 남는다', async () => {
+  mockFetchVersionInfo.mockResolvedValue(REQUIRED);
   await launch();
-
-  expect(alertSpy).toHaveBeenCalledTimes(1);
-  const [title, , buttons, options] = alertSpy.mock.calls[0];
-  expect(title).toBe(ko.update.requiredTitle);
-  expect(buttons).toHaveLength(1);
-  expect(options).toEqual({cancelable: false});
+  const shown = [
+    ko.update.requiredTitle,
+    ko.update.requiredBody,
+    ko.update.update,
+  ];
+  expect(texts()).toEqual(shown);
 
   await press(ko.update.update);
   expect(openSpy).toHaveBeenCalledWith(STORE);
+  expect(texts()).toEqual(shown);
 });
 
-test('필수: 업데이트하지 않고 돌아오면 다시 뜬다', async () => {
-  mockFetchVersionInfo.mockResolvedValue({
-    latest: '1.2.0',
-    min: '1.1.0',
-    storeUrl: STORE,
-  });
+test('필수: 바깥을 눌러도, 뒤로 가기를 눌러도 닫히지 않는다', async () => {
+  mockFetchVersionInfo.mockResolvedValue(REQUIRED);
+  await launch();
+  await pressOutside();
+  expect(await pressBack()).toBe(true);
+  expect(texts()).toContain(ko.update.requiredTitle);
+});
+
+test('필수: 돌아왔을 때 못 받으면 그대로 두고, 막을 이유가 없어지면 내린다', async () => {
+  mockFetchVersionInfo.mockResolvedValue(REQUIRED);
+  await launch();
+
+  mockFetchVersionInfo.mockResolvedValue(null);
+  await returnToApp();
+  expect(texts()).toContain(ko.update.requiredTitle);
+
+  mockFetchVersionInfo.mockResolvedValue({...REQUIRED, min: '0.5.0'});
+  await returnToApp();
+  expect(texts()).toEqual([]);
+});
+
+test('권장: 업데이트를 누르면 스토어를 열고 창을 닫는다', async () => {
+  mockFetchVersionInfo.mockResolvedValue(OPTIONAL);
   await launch();
   await press(ko.update.update);
-
-  await returnToApp();
-  expect(alertSpy).toHaveBeenCalledTimes(2);
+  expect(openSpy).toHaveBeenCalledWith(STORE);
+  expect(texts()).toEqual([]);
 });
 
-test('필수: 창이 떠 있는 동안에는 겹쳐 띄우지 않는다', async () => {
-  mockFetchVersionInfo.mockResolvedValue({
-    latest: '1.2.0',
-    min: '1.1.0',
-    storeUrl: STORE,
-  });
+test.each([
+  ['"나중에"', () => press(ko.update.later)],
+  ['바깥 누르기', pressOutside],
+  ['뒤로 가기', pressBack],
+])('권장: %s 로 닫은 버전은 다시 권하지 않는다', async (_name, dismiss) => {
+  mockFetchVersionInfo.mockResolvedValue(OPTIONAL);
   await launch();
-  await returnToApp();
-  expect(alertSpy).toHaveBeenCalledTimes(1);
-});
+  expect(texts()).toEqual([
+    ko.update.optionalTitle,
+    ko.update.optionalBody,
+    ko.update.later,
+    ko.update.update,
+  ]);
 
-test('권장: "나중에" 를 누른 버전은 다음 실행 때 다시 권하지 않는다', async () => {
-  mockFetchVersionInfo.mockResolvedValue({
-    latest: '1.1.0',
-    min: '0.5.0',
-    storeUrl: STORE,
-  });
-  await launch();
-  expect(alertSpy).toHaveBeenCalledTimes(1);
-  expect(alertSpy.mock.calls[0][0]).toBe(ko.update.optionalTitle);
-  expect(alertSpy.mock.calls[0][2]).toHaveLength(2);
-
-  await press(ko.update.later);
+  await dismiss();
+  expect(texts()).toEqual([]);
   expect(openSpy).not.toHaveBeenCalled();
 
   await launch();
-  expect(alertSpy).toHaveBeenCalledTimes(1);
+  expect(texts()).toEqual([]);
 });
 
 test('권장: 더 새 버전이 나오면 다시 권한다', async () => {
-  mockFetchVersionInfo.mockResolvedValue({
-    latest: '1.1.0',
-    min: '0.5.0',
-    storeUrl: STORE,
-  });
+  mockFetchVersionInfo.mockResolvedValue(OPTIONAL);
   await launch();
   await press(ko.update.later);
 
-  mockFetchVersionInfo.mockResolvedValue({
-    latest: '1.2.0',
-    min: '0.5.0',
-    storeUrl: STORE,
-  });
+  mockFetchVersionInfo.mockResolvedValue({...OPTIONAL, latest: '1.2.0'});
   await launch();
-  expect(alertSpy).toHaveBeenCalledTimes(2);
+  expect(texts()).toContain(ko.update.optionalTitle);
 });
 
 test('권장: 쓰는 도중 앱으로 돌아왔을 때는 띄우지 않는다', async () => {
   mockFetchVersionInfo.mockResolvedValue(null);
   await launch();
 
-  mockFetchVersionInfo.mockResolvedValue({
-    latest: '1.1.0',
-    min: '0.5.0',
-    storeUrl: STORE,
-  });
+  mockFetchVersionInfo.mockResolvedValue(OPTIONAL);
   jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 2 * 60 * 60 * 1000);
   await returnToApp();
   expect(mockFetchVersionInfo).toHaveBeenCalledTimes(2);
-  expect(alertSpy).not.toHaveBeenCalled();
+  expect(texts()).toEqual([]);
 });

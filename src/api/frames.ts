@@ -176,15 +176,7 @@ function getBasicFramePreview(orientation: FrameOrientation): Promise<string> {
   if (!cached) {
     const layout = orientation === 'PORTRAIT' ? 'portrait' : 'landscape';
     cached = getBasicFrameDesign(orientation)
-      .then(design =>
-        renderFrameDesign(
-          layout,
-          design.backgroundColor,
-          design.textElements,
-          design.stickerElements,
-          design.backgroundImageUri,
-        ),
-      )
+      .then(design => renderFrameDesign(layout, design))
       .then(uri => {
         basicFramePreviewReady.set(orientation, uri);
         return uri;

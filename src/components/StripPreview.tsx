@@ -20,6 +20,8 @@ type Props = {
    * 비었고 다음 사진이 어디로 들어갈지가 보인다.
    */
   showSlotNumbers?: boolean;
+  /** 테두리로 강조할 칸 (0부터). 방금 고른 사진이 어디로 갔는지 보여 준다. */
+  highlightSlot?: number | null;
 };
 
 /**
@@ -31,6 +33,7 @@ export default function StripPreview({
   photos,
   width,
   showSlotNumbers = false,
+  highlightSlot = null,
 }: Props) {
   const geometry = stripGeometry(layout, width);
   const slots = Array.from(
@@ -65,6 +68,7 @@ export default function StripPreview({
           <View key={rowIndex} style={[styles.row, {gap: geometry.gap}]}>
             {row.map((uri, columnIndex) => {
               const slotNumber = rowIndex * geometry.columns + columnIndex + 1;
+              const slotIndex = slotNumber - 1;
               return (
                 <View
                   key={columnIndex}
@@ -100,6 +104,11 @@ export default function StripPreview({
                       </Text>
                     </View>
                   ) : null}
+                  {/* 테두리는 슬롯 스타일에 붙였다 떼지 않고 위에 덮는 뷰로 그린다
+                      (안드로이드는 borderWidth 가 빠질 때 잘림 영역이 깨진다). */}
+                  {highlightSlot === slotIndex ? (
+                    <View pointerEvents="none" style={styles.highlight} />
+                  ) : null}
                 </View>
               );
             })}
@@ -127,6 +136,11 @@ const styles = StyleSheet.create({
   photo: {
     width: '100%',
     height: '100%',
+  },
+  highlight: {
+    ...StyleSheet.absoluteFill,
+    borderWidth: 3,
+    borderColor: colors.textPrimary,
   },
   // 사진 위에도 빈 슬롯 위에도 읽혀야 해서 어두운 바탕에 흰 글씨로 둔다.
   badge: {

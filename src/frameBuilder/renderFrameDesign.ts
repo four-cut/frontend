@@ -11,7 +11,7 @@ import {
   drawStickerElements,
   drawTextElements,
 } from './drawDesignElements';
-import type {StickerElement, TextElement} from './types';
+import type {FrameDesign} from './types';
 import MediaFile from '../specs/NativeMediaFile';
 import type {CaptureLayout} from '../state/CaptureSessionContext';
 import {getStrings} from '../i18n';
@@ -25,11 +25,10 @@ import {getStrings} from '../i18n';
  */
 export async function renderFrameDesign(
   layout: CaptureLayout,
-  backgroundColor: string,
-  textElements: TextElement[],
-  stickerElements: StickerElement[] = [],
-  backgroundImageUri: string | null = null,
+  design: FrameDesign,
 ): Promise<string> {
+  const {backgroundColor, backgroundImageUri, textElements, stickerElements} =
+    design;
   const geometry = stripGeometry(layout, EXPORT_WIDTH);
   const surface = Skia.Surface.MakeOffscreen(
     Math.round(geometry.width),
@@ -48,6 +47,8 @@ export async function renderFrameDesign(
       geometry.width,
       geometry.height,
       backgroundImageUri,
+      design.backgroundImageTransform,
+      design.backgroundFill,
     );
   }
 

@@ -19,11 +19,16 @@ import type {CaptureNavigation} from '../navigation/types';
 import {useGuardLeaveFlow} from '../navigation/useGuardLeaveFlow';
 import {STRIP_ASPECT} from '../capture/stripLayout';
 import {useDeviceOrientation} from '../capture/useDeviceOrientation';
-import {useCaptureSession} from '../state/CaptureSessionContext';
+import {toggleSlot, useCaptureSession} from '../state/CaptureSessionContext';
 import {colors, fonts, fontSize} from '../theme';
 
-/** 시트가 화면 폭에서 차지하는 비율. 시안(Frame-2)에서 가져왔다. */
+/**
+ * 영역 높이를 재기 전 첫 그림에서 쓰는 시트 폭 비율. 잰 뒤에는 남은 자리를
+ * 꽉 채우는 크기로 바뀐다.
+ */
 const SHEET_WIDTH_RATIO = 0.34;
+/** 시트 양옆 여백. 폭이 남아도 화면 끝에 붙지 않게 한다. */
+const SHEET_SIDE_MARGIN = 32;
 const THUMB_HEIGHT = 96;
 
 export default function PhotoSelectScreen() {
@@ -41,6 +46,8 @@ export default function PhotoSelectScreen() {
   // 훅이라 아래 조기 반환보다 앞에 둔다.
   const {leave: goHome} = useGuardLeaveFlow(true, t.leaveFlow.bodyShots);
   const [previewAreaHeight, setPreviewAreaHeight] = useState(0);
+  /** 방금 고른 사진이 들어간 칸. 테두리로 강조해 어디로 갔는지 보여 준다. */
+  const [lastSlot, setLastSlot] = useState<number | null>(null);
 
   if (!layout) {
     return null;
@@ -62,15 +69,25 @@ export default function PhotoSelectScreen() {
     // 눕히면 세로로 쓸 수 있는 길이가 화면의 짧은 변이 된다. 시트가 항상
     // 세로라(STRIP_ASPECT) 높이에 맞춰야 잘리지 않는다.
     sheetWidth = Math.min(width * 0.62, (width - 40) / STRIP_ASPECT);
+  } else if (previewAreaHeight > 0) {
+    // 고른 사진이 칸에 크게 들어가야 흔들렸는지 보인다. 썸네일과 버튼을 뺀
+    // 남은 높이를 시트가 꽉 채우게 하고, 폭이 모자란 화면에서는 폭에 맞춘다.
+    sheetWidth = Math.min(
+      (previewAreaHeight * 0.96) / STRIP_ASPECT,
+      width - SHEET_SIDE_MARGIN * 2,
+    );
   } else {
-    // 폭으로만 잡으면 태블릿처럼 넓은 화면에서 시트가 남은 높이를 넘쳐
-    // 제목과 겹친다. 실측한 영역 높이 안에 들어오게 줄인다 (결과 화면과 같다).
     sheetWidth = width * SHEET_WIDTH_RATIO;
-    const maxSheetHeight = previewAreaHeight * 0.96;
-    if (maxSheetHeight > 0 && sheetWidth * STRIP_ASPECT > maxSheetHeight) {
-      sheetWidth = maxSheetHeight / STRIP_ASPECT;
-    }
   }
+
+  const handleThumbPress = (index: number) => {
+    // 고르는 경우에만 들어갈 칸을 강조한다. 빼면 강조도 없앤다.
+    const added = selection.includes(index)
+      ? -1
+      : toggleSlot(selection, index, cutCount).indexOf(index);
+    setLastSlot(added >= 0 ? added : null);
+    toggleSelection(index);
+  };
 
   const preview = (
     <StripPreview
@@ -78,6 +95,7 @@ export default function PhotoSelectScreen() {
       photos={chosen}
       width={sheetWidth}
       showSlotNumbers
+      highlightSlot={lastSlot}
     />
   );
 
@@ -91,6 +109,7 @@ export default function PhotoSelectScreen() {
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      style={styles.thumbScroll}
       contentContainerStyle={styles.thumbs}>
       {shots.map((uri, index) => {
         const order = selection.indexOf(index);
@@ -105,7 +124,7 @@ export default function PhotoSelectScreen() {
               picked ? order + 1 : null,
             )}
             accessibilityState={{selected: picked}}
-            onPress={() => toggleSelection(index)}
+            onPress={() => handleThumbPress(index)}
             style={[styles.thumb, {width: thumbWidth, height: THUMB_HEIGHT}]}>
             <Image source={{uri}} style={styles.thumbImage} resizeMode="cover" />
             {picked ? (
@@ -227,6 +246,11 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
     color: colors.textPrimary,
     includeFontPadding: false,
+  },
+  // 가로 ScrollView 는 기본으로 남는 높이를 나눠 갖는다 (flexGrow 1). 그대로
+  // 두면 썸네일 아래가 비고 시트는 그만큼 작아져서, 썸네일 높이만 차지하게 한다.
+  thumbScroll: {
+    flexGrow: 0,
   },
   thumbs: {
     paddingHorizontal: 16,

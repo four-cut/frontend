@@ -63,8 +63,11 @@ export function preloadSaveAd(): void {
       notifyWaiters();
     }
   });
-  ad.addAdEventListener(AdEventType.ERROR, () => {
+  ad.addAdEventListener(AdEventType.ERROR, error => {
     // 못 받았다(광고 없음, 오프라인). 비워 두면 다음 기회에 다시 받는다.
+    // 릴리스 빌드에서도 기기 로그(Xcode 콘솔, logcat)에 남아서 원인을 본다.
+    // "no-fill" 이면 줄 광고가 없는 것, "invalid-request" 면 ID·설정 문제다.
+    console.warn('[ads] 저장 광고를 받지 못했다:', error?.code ?? error);
     if (pending === ad) {
       pending = null;
       loaded = false;

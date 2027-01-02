@@ -1,3 +1,5 @@
+import type {BackgroundFill, BackgroundTransform} from './backgroundLayout';
+
 export type TextElement = {
   id: string;
   content: string;
@@ -27,6 +29,10 @@ export type StickerElement = {
   yRatio: number;
   /** 캔버스 폭 대비 스티커 폭 비율(0~1). */
   widthRatio: number;
+  /**
+   * 시계 방향 각도(도). 스티커 가운데를 축으로 돈다. 없으면(예전 프레임) 0.
+   */
+  rotation?: number;
 };
 
 /**
@@ -35,8 +41,15 @@ export type StickerElement = {
  */
 export type FrameDesign = {
   backgroundColor: string;
-  /** 배경을 색 대신 사진으로 채울 때. 있으면 backgroundColor 위에 꽉 채워 덮는다. */
+  /** 배경을 색 대신 사진으로 채울 때. 있으면 backgroundColor 위에 덮는다. */
   backgroundImageUri: string | null;
+  /**
+   * 배경 사진의 크기·위치. 없으면(예전 프레임) 가운데를 꽉 채운다.
+   * backgroundLayout 참고.
+   */
+  backgroundImageTransform?: BackgroundTransform | null;
+  /** 사진을 줄여 생긴 빈 곳을 채우는 방법. 없으면 'edge'. */
+  backgroundFill?: BackgroundFill;
   textElements: TextElement[];
   stickerElements: StickerElement[];
 };

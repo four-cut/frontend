@@ -259,6 +259,11 @@ const ko = {
     textBigger: '글자 크게',
     stickerSmaller: '스티커 작게',
     stickerBigger: '스티커 크게',
+    rotateLabel: '회전',
+    stickerRotateLeft: '스티커 왼쪽으로 돌리기',
+    stickerRotateRight: '스티커 오른쪽으로 돌리기',
+    stickerStraighten: '바로 세우기',
+    stickerGestureHint: '두 손가락으로 벌리면 크기가, 비틀면 각도가 바뀌어요',
 
     pickColor: '색상을 선택하세요',
     pickColorDirect: '색상 직접 선택',
@@ -269,6 +274,20 @@ const ko = {
 
     bgFromPhoto: '사진으로 배경 만들기',
     bgClearPhoto: '사진 배경 지우기',
+    /** 배경 사진 크기·위치 조절 */
+    bgAdjust: '사진 위치 조절',
+    bgAdjustTitle: '배경 사진',
+    bgAdjustHint: '사진을 끌어서 옮기고, 두 손가락으로 크기를 바꿔요',
+    bgSmaller: '배경 사진 작게',
+    bgBigger: '배경 사진 크게',
+    bgFit: '꽉 채우기',
+    /** 사진을 줄여 생긴 빈 곳을 채우는 방법 */
+    bgFillLabel: '빈 곳',
+    bgFill: {
+      edge: '이어서',
+      average: '평균색',
+      color: '배경색',
+    },
     pickFromGallery: '갤러리에서 선택',
     pickFromGalleryHint: '나만의 이미지를 스티커로 사용하세요',
     defaultStickers: '기본 스티커',

@@ -9,8 +9,8 @@ import {Platform} from 'react-native';
  * 때 이 파일도 같이 올린다.
  */
 export const APP_VERSIONS = {
-  android: '1.0.0',
-  ios: '1.0.0',
+  android: '1.1.0',
+  ios: '1.1.0',
 } as const;
 
 export const APP_VERSION: string =

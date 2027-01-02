@@ -8,4 +8,5 @@ export const images = {
   home: require('./images/ic-home.png'),
   chevronBack: require('./images/ic-chevron-back.png'),
   settings: require('./images/ic-settings.png'),
+  stickerGallery: require('./images/ic-sticker-gallery.png'),
 } as const;

@@ -24,6 +24,7 @@ import {saveLocalFrame} from '../api/frames';
 import AlbumPickerSheet, {
   type StickerPick,
 } from '../frameBuilder/AlbumPickerSheet';
+import {images} from '../assets';
 import BackButton from '../components/BackButton';
 import {useT} from '../i18n';
 import PrimaryButton from '../components/PrimaryButton';
@@ -32,6 +33,28 @@ import {
   resolveStickerUri,
   type DefaultSticker,
 } from '../frameBuilder/defaultStickers';
+import {
+  BackgroundGestureLayer,
+  BackgroundLayer,
+} from '../frameBuilder/BackgroundLayer';
+import {
+  BACKGROUND_FILLS,
+  clampBackgroundTransform,
+  DEFAULT_BACKGROUND_FILL,
+  DEFAULT_BACKGROUND_TRANSFORM,
+  zoomBackgroundTransform,
+  type BackgroundFill,
+  type BackgroundTransform,
+} from '../frameBuilder/backgroundLayout';
+import {
+  angleDeltaDegrees,
+  resizeSticker,
+  snapRotation,
+  STICKER_WIDTH_RATIO_MAX,
+  STICKER_WIDTH_RATIO_MIN,
+  transformSticker,
+  type StickerPose,
+} from '../frameBuilder/stickerTransform';
 import FrameNameDialog from '../frameBuilder/FrameNameDialog';
 import {PALETTE} from '../frameBuilder/palette';
 import {renderFrameDesign} from '../frameBuilder/renderFrameDesign';
@@ -60,6 +83,8 @@ const CANVAS_WIDTH_RATIO = 0.82;
  * 캔버스를 나머지 2/3에 맞춰 축소해 항상 보이게 한다.
  */
 const COLOR_SHEET_HEIGHT_RATIO = 1 / 3;
+/** 배경 사진 − + 버튼 한 번에 바뀌는 배율. */
+const BACKGROUND_ZOOM_STEP = 1.15;
 
 /** 텍스트·스티커를 캔버스 밖으로 끌 때, 네 방향 모두 이만큼(px)까지만 나가게 한다. */
 const DRAG_OVERFLOW_PX = 24;
@@ -233,6 +258,18 @@ export default function FrameBuilderScreen() {
   const [selectedStickerId, setSelectedStickerId] = useState<string | null>(
     null,
   );
+  const [backgroundTransform, setBackgroundTransform] =
+    useState<BackgroundTransform>(DEFAULT_BACKGROUND_TRANSFORM);
+  const [backgroundFill, setBackgroundFill] = useState<BackgroundFill>(
+    DEFAULT_BACKGROUND_FILL,
+  );
+  /** 배경 사진 원본 크기. 읽기 전에는 끌기·확대 범위를 묶을 수 없다. */
+  const [backgroundImageSize, setBackgroundImageSize] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
+  /** 배경 사진을 끌고 키우는 중인지. 그동안 스티커·글자는 손에 안 잡힌다. */
+  const [backgroundEditing, setBackgroundEditing] = useState(false);
   const [backgroundPickerOpen, setBackgroundPickerOpen] = useState(false);
   const [backgroundImagePickerOpen, setBackgroundImagePickerOpen] =
     useState(false);
@@ -381,9 +418,49 @@ export default function FrameBuilderScreen() {
     setSelectedStickerId(null);
   };
 
+  // 새 배경 사진은 꽉 채운 상태에서 시작하고, 바로 위치를 맞출 수 있게
+  // 조절 모드로 들어간다.
   const handlePickBackgroundImage = ({uri}: StickerPick) => {
     setBackgroundImageUri(uri);
+    setBackgroundTransform(DEFAULT_BACKGROUND_TRANSFORM);
+    setBackgroundImageSize(null);
     setBackgroundImagePickerOpen(false);
+    deselectAll();
+    setBackgroundEditing(true);
+  };
+
+  const clearBackgroundImage = () => {
+    setBackgroundImageUri(null);
+    setBackgroundTransform(DEFAULT_BACKGROUND_TRANSFORM);
+    setBackgroundEditing(false);
+  };
+
+  const zoomBackground = (factor: number) => {
+    const next = zoomBackgroundTransform(
+      backgroundTransform,
+      backgroundTransform.scale * factor,
+    );
+    setBackgroundTransform(
+      backgroundImageSize
+        ? clampBackgroundTransform(
+            next,
+            backgroundImageSize.width,
+            backgroundImageSize.height,
+            canvasWidth,
+            canvasHeight,
+          )
+        : next,
+    );
+  };
+
+  /** 저장·미리보기에 넘길 디자인. 배경 사진이 없으면 위치 값은 버린다. */
+  const design = {
+    backgroundColor,
+    backgroundImageUri,
+    backgroundImageTransform: backgroundImageUri ? backgroundTransform : null,
+    backgroundFill,
+    textElements,
+    stickerElements,
   };
 
   // 완료를 누르면 이름부터 받는다. 이름을 정해야 내 프레임에서 구분된다.
@@ -396,23 +473,12 @@ export default function FrameBuilderScreen() {
     setSaving(true);
     try {
       const orientation = layout === 'portrait' ? 'PORTRAIT' : 'LANDSCAPE';
-      const previewImageUrl = await renderFrameDesign(
-        layout,
-        backgroundColor,
-        textElements,
-        stickerElements,
-        backgroundImageUri,
-      );
+      const previewImageUrl = await renderFrameDesign(layout, design);
       await saveLocalFrame({
         name,
         orientation,
         previewImageUrl,
-        design: {
-          backgroundColor,
-          backgroundImageUri,
-          textElements,
-          stickerElements,
-        },
+        design,
       });
       // 저장이 끝났으니 떠나는 것을 막지 않는다. 먼저 풀어야 아래 popTo 가
       // beforeRemove 에 막히지 않는다.
@@ -496,13 +562,20 @@ export default function FrameBuilderScreen() {
             {width: canvasWidth, height: canvasHeight, backgroundColor},
           ]}>
           {backgroundImageUri ? (
-            <Image
-              source={{uri: backgroundImageUri}}
-              style={styles.backgroundImage}
-              resizeMode="cover"
+            <BackgroundLayer
+              uri={backgroundImageUri}
+              width={canvasWidth}
+              height={canvasHeight}
+              transform={backgroundTransform}
+              fill={backgroundFill}
+              onImageSize={setBackgroundImageSize}
             />
           ) : null}
-          <SlotPlaceholders layout={layout} canvasWidth={canvasWidth} />
+          <SlotPlaceholders
+            layout={layout}
+            canvasWidth={canvasWidth}
+            translucent={backgroundEditing}
+          />
           {stickerElements.map(element => (
             <DraggableSticker
               key={element.id}
@@ -514,10 +587,10 @@ export default function FrameBuilderScreen() {
                 setSelectedId(null);
                 setSelectedStickerId(element.id);
               }}
-              onMove={(xRatio, yRatio) =>
+              onChange={pose =>
                 setStickerElements(prev =>
                   prev.map(item =>
-                    item.id === element.id ? {...item, xRatio, yRatio} : item,
+                    item.id === element.id ? {...item, ...pose} : item,
                   ),
                 )
               }
@@ -543,10 +616,31 @@ export default function FrameBuilderScreen() {
               }
             />
           ))}
+          {/* 위치 조절 중에는 캔버스 전체가 배경 사진 손잡이가 된다. */}
+          {backgroundEditing && backgroundImageUri ? (
+            <BackgroundGestureLayer
+              width={canvasWidth}
+              height={canvasHeight}
+              imageSize={backgroundImageSize}
+              transform={backgroundTransform}
+              onChange={setBackgroundTransform}
+            />
+          ) : null}
         </Pressable>
       </View>
 
-      {selected ? (
+      {backgroundEditing ? (
+        <BackgroundStyleToolbar
+          transform={backgroundTransform}
+          fill={backgroundFill}
+          insetBottom={insets.bottom}
+          onSmaller={() => zoomBackground(1 / BACKGROUND_ZOOM_STEP)}
+          onBigger={() => zoomBackground(BACKGROUND_ZOOM_STEP)}
+          onFit={() => setBackgroundTransform(DEFAULT_BACKGROUND_TRANSFORM)}
+          onChangeFill={setBackgroundFill}
+          onDone={() => setBackgroundEditing(false)}
+        />
+      ) : selected ? (
         <TextStyleToolbar
           element={selected}
           insetBottom={insets.bottom}
@@ -562,7 +656,18 @@ export default function FrameBuilderScreen() {
         <StickerStyleToolbar
           element={selectedSticker}
           insetBottom={insets.bottom}
-          onChangeWidthRatio={widthRatio => updateSelectedSticker({widthRatio})}
+          onChangeWidthRatio={widthRatio =>
+            updateSelectedSticker(
+              resizeSticker(
+                stickerPose(selectedSticker),
+                selectedSticker.aspectRatio,
+                canvasWidth,
+                canvasHeight,
+                widthRatio,
+              ),
+            )
+          }
+          onChangeRotation={rotation => updateSelectedSticker({rotation})}
           onDelete={removeSelectedSticker}
           onDone={() => setSelectedStickerId(null)}
         />
@@ -613,7 +718,12 @@ export default function FrameBuilderScreen() {
           setBackgroundImagePickerOpen(true);
         }}
         hasImage={!!backgroundImageUri}
-        onClearImage={() => setBackgroundImageUri(null)}
+        onClearImage={clearBackgroundImage}
+        onAdjustImage={() => {
+          setBackgroundPickerOpen(false);
+          deselectAll();
+          setBackgroundEditing(true);
+        }}
       />
 
       <ColorPickerSheet
@@ -635,6 +745,7 @@ export default function FrameBuilderScreen() {
         onPickDefault={handlePickDefaultSticker}
         onClose={() => setStickerSourceOpen(false)}
       />
+
 
       <AlbumPickerSheet
         visible={stickerPickerOpen}
@@ -669,9 +780,12 @@ export default function FrameBuilderScreen() {
 function SlotPlaceholders({
   layout,
   canvasWidth,
+  translucent = false,
 }: {
   layout: CaptureLayout;
   canvasWidth: number;
+  /** 배경 사진 위치를 맞추는 동안 비쳐 보이게 해서 가려질 곳을 보여 준다. */
+  translucent?: boolean;
 }) {
   const geometry = stripGeometry(layout, canvasWidth);
   const slots = computeSlotRects(layout, geometry);
@@ -685,6 +799,7 @@ function SlotPlaceholders({
           key={index}
           style={[
             styles.slot,
+            translucent && styles.slotTranslucent,
             {
               left: slot.x,
               top: slot.y,
@@ -825,24 +940,57 @@ function DraggableText({
   );
 }
 
+/** 저장된 스티커의 위치·크기·각도. 예전 프레임은 각도가 없어서 0 으로 읽는다. */
+function stickerPose(element: StickerElement): StickerPose {
+  return {
+    xRatio: element.xRatio,
+    yRatio: element.yRatio,
+    widthRatio: element.widthRatio,
+    rotation: element.rotation ?? 0,
+  };
+}
+
 type DraggableStickerProps = {
   element: StickerElement;
   canvasWidth: number;
   canvasHeight: number;
   selected: boolean;
   onSelect: () => void;
-  onMove: (xRatio: number, yRatio: number) => void;
+  /** 손을 뗄 때 한 번 불린다. 움직이는 동안은 이 스티커만 다시 그린다. */
+  onChange: (pose: StickerPose) => void;
 };
 
+type StickerGesture = {
+  mode: 'pan' | 'pinch';
+  pose: StickerPose;
+  x: number;
+  y: number;
+  distance: number;
+  angle: number;
+};
+
+/**
+ * 한 손가락으로 끌면 옮기고, 두 손가락으로 벌리거나 오므리면 크기를, 비틀면
+ * 각도를 바꾼다.
+ *
+ * 움직이는 동안의 값은 이 컴포넌트 안에만 들고 있다가 손을 뗄 때 위로
+ * 올린다. 손가락이 움직일 때마다 화면 전체(캔버스·툴바·다른 요소)를 다시
+ * 그리면 회전이 뚝뚝 끊긴다.
+ *
+ * 손가락 수가 바뀌는 순간에는 기준을 다시 잡는다 — 한 손가락으로 끌다가
+ * 두 번째 손가락을 대도 스티커가 튀지 않는다.
+ */
 function DraggableSticker({
   element,
   canvasWidth,
   canvasHeight,
   selected,
   onSelect,
-  onMove,
+  onChange,
 }: DraggableStickerProps) {
-  const start = React.useRef({x: element.xRatio, y: element.yRatio});
+  const [live, setLive] = React.useState<StickerPose | null>(null);
+  const liveRef = React.useRef<StickerPose | null>(null);
+  const gestureRef = React.useRef<StickerGesture | null>(null);
 
   // DraggableText와 같은 이유로 최신 값을 ref에 담아 둔다 — 자세한 설명은
   // 위 DraggableText의 주석 참고.
@@ -850,43 +998,109 @@ function DraggableSticker({
   elementRef.current = element;
   const onSelectRef = React.useRef(onSelect);
   onSelectRef.current = onSelect;
-  const onMoveRef = React.useRef(onMove);
-  onMoveRef.current = onMove;
+  const onChangeRef = React.useRef(onChange);
+  onChangeRef.current = onChange;
 
-  const responder = React.useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onPanResponderGrant: () => {
-          start.current = {
-            x: elementRef.current.xRatio,
-            y: elementRef.current.yRatio,
-          };
-          onSelectRef.current();
-        },
-        onPanResponderMove: (
-          _event: GestureResponderEvent,
-          gesture: PanResponderGestureState,
-        ) => {
-          const stickerWidth = elementRef.current.widthRatio * canvasWidth;
-          const stickerHeight = stickerWidth / elementRef.current.aspectRatio;
-          const xPx = clamp(
-            start.current.x * canvasWidth + gesture.dx,
-            -DRAG_OVERFLOW_PX,
-            canvasWidth - stickerWidth + DRAG_OVERFLOW_PX,
-          );
-          const yPx = clamp(
-            start.current.y * canvasHeight + gesture.dy,
-            -DRAG_OVERFLOW_PX,
-            canvasHeight - stickerHeight + DRAG_OVERFLOW_PX,
-          );
-          onMoveRef.current(xPx / canvasWidth, yPx / canvasHeight);
-        },
-      }),
-    [canvasWidth, canvasHeight],
-  );
+  const responder = React.useMemo(() => {
+    const current = () => liveRef.current ?? stickerPose(elementRef.current);
 
-  const width = element.widthRatio * canvasWidth;
+    const begin = (event: GestureResponderEvent) => {
+      const touches = event.nativeEvent.touches;
+      if (touches.length >= 2) {
+        const [a, b] = touches;
+        gestureRef.current = {
+          mode: 'pinch',
+          pose: current(),
+          x: (a.pageX + b.pageX) / 2,
+          y: (a.pageY + b.pageY) / 2,
+          distance: Math.hypot(b.pageX - a.pageX, b.pageY - a.pageY),
+          angle: Math.atan2(b.pageY - a.pageY, b.pageX - a.pageX),
+        };
+      } else if (touches.length === 1) {
+        gestureRef.current = {
+          mode: 'pan',
+          pose: current(),
+          x: touches[0].pageX,
+          y: touches[0].pageY,
+          distance: 0,
+          angle: 0,
+        };
+      }
+    };
+
+    const update = (pose: StickerPose) => {
+      liveRef.current = pose;
+      setLive(pose);
+    };
+
+    const finish = () => {
+      gestureRef.current = null;
+      const pose = liveRef.current;
+      liveRef.current = null;
+      if (pose) {
+        onChangeRef.current(pose);
+      }
+      setLive(null);
+    };
+
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      // 두 번째 손가락이 스티커 밖(캔버스)에 닿아도 이 스티커가 계속 받는다.
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: event => {
+        onSelectRef.current();
+        begin(event);
+      },
+      onPanResponderMove: event => {
+        const touches = event.nativeEvent.touches;
+        const wantPinch = touches.length >= 2;
+        const gesture = gestureRef.current;
+        if (!gesture || (gesture.mode === 'pinch') !== wantPinch) {
+          begin(event);
+          return;
+        }
+        const aspect = elementRef.current.aspectRatio;
+        if (gesture.mode === 'pinch') {
+          const [a, b] = touches;
+          const distance = Math.hypot(b.pageX - a.pageX, b.pageY - a.pageY);
+          const angle = Math.atan2(b.pageY - a.pageY, b.pageX - a.pageX);
+          update(
+            transformSticker(gesture.pose, aspect, canvasWidth, canvasHeight, {
+              scale: distance / Math.max(gesture.distance, 1),
+              rotation: angleDeltaDegrees(gesture.angle, angle),
+              dx: (a.pageX + b.pageX) / 2 - gesture.x,
+              dy: (a.pageY + b.pageY) / 2 - gesture.y,
+            }),
+          );
+          return;
+        }
+        const touch = touches[0];
+        const stickerWidth = gesture.pose.widthRatio * canvasWidth;
+        const stickerHeight = stickerWidth / aspect;
+        const xPx = clamp(
+          gesture.pose.xRatio * canvasWidth + (touch.pageX - gesture.x),
+          -DRAG_OVERFLOW_PX,
+          canvasWidth - stickerWidth + DRAG_OVERFLOW_PX,
+        );
+        const yPx = clamp(
+          gesture.pose.yRatio * canvasHeight + (touch.pageY - gesture.y),
+          -DRAG_OVERFLOW_PX,
+          canvasHeight - stickerHeight + DRAG_OVERFLOW_PX,
+        );
+        update({
+          ...gesture.pose,
+          xRatio: xPx / canvasWidth,
+          yRatio: yPx / canvasHeight,
+        });
+      },
+      onPanResponderRelease: finish,
+      onPanResponderTerminate: finish,
+    });
+  }, [canvasWidth, canvasHeight]);
+
+  const pose = live ?? stickerPose(element);
+  const width = pose.widthRatio * canvasWidth;
   const height = width / element.aspectRatio;
 
   return (
@@ -895,10 +1109,11 @@ function DraggableSticker({
       style={[
         styles.draggable,
         {
-          left: element.xRatio * canvasWidth,
-          top: element.yRatio * canvasHeight,
+          left: pose.xRatio * canvasWidth,
+          top: pose.yRatio * canvasHeight,
           width,
           height,
+          transform: [{rotate: `${pose.rotation}deg`}],
         },
         selected && styles.draggableSelected,
       ]}>
@@ -1060,14 +1275,15 @@ function TextStyleToolbar({
   );
 }
 
-const STICKER_WIDTH_RATIO_MIN = 0.12;
-const STICKER_WIDTH_RATIO_MAX = 0.9;
 const STICKER_WIDTH_RATIO_STEP = 0.04;
+/** 회전 버튼 한 번에 도는 각도. 손가락으로는 1도 단위로 자유롭게 돌린다. */
+const STICKER_ROTATION_STEP = 15;
 
 type StickerToolbarProps = {
   element: StickerElement;
   insetBottom: number;
   onChangeWidthRatio: (widthRatio: number) => void;
+  onChangeRotation: (rotation: number) => void;
   onDelete: () => void;
   onDone: () => void;
 };
@@ -1076,10 +1292,12 @@ function StickerStyleToolbar({
   element,
   insetBottom,
   onChangeWidthRatio,
+  onChangeRotation,
   onDelete,
   onDone,
 }: StickerToolbarProps) {
   const t = useT();
+  const rotation = element.rotation ?? 0;
   return (
     <View style={[styles.styleToolbar, {paddingBottom: insetBottom + 20}]}>
       <View style={styles.styleRow}>
@@ -1114,6 +1332,120 @@ function StickerStyleToolbar({
           }
         />
       </View>
+
+      <View style={styles.controlGroup}>
+        <Text style={styles.controlLabel}>{t.frame.rotateLabel}</Text>
+        <View style={styles.bgSizeRow}>
+          <Stepper
+            value={`${Math.round(rotation)}°`}
+            valueWidth={52}
+            smallerLabel={t.frame.stickerRotateLeft}
+            biggerLabel={t.frame.stickerRotateRight}
+            onSmaller={() =>
+              onChangeRotation(snapRotation(rotation - STICKER_ROTATION_STEP))
+            }
+            onBigger={() =>
+              onChangeRotation(snapRotation(rotation + STICKER_ROTATION_STEP))
+            }
+          />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => onChangeRotation(0)}
+            disabled={rotation === 0}
+            style={({pressed}) => [
+              styles.bgFitButton,
+              rotation === 0 && styles.disabledControl,
+              pressed && styles.pressed,
+            ]}>
+            <Text style={styles.bgFitButtonText}>
+              {t.frame.stickerStraighten}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <Text style={styles.bgAdjustHint}>{t.frame.stickerGestureHint}</Text>
+    </View>
+  );
+}
+
+type BackgroundToolbarProps = {
+  transform: BackgroundTransform;
+  fill: BackgroundFill;
+  insetBottom: number;
+  onSmaller: () => void;
+  onBigger: () => void;
+  onFit: () => void;
+  onChangeFill: (fill: BackgroundFill) => void;
+  onDone: () => void;
+};
+
+/** 배경 사진 크기·위치와 빈 곳 채우기를 고르는 툴바. */
+function BackgroundStyleToolbar({
+  transform,
+  fill,
+  insetBottom,
+  onSmaller,
+  onBigger,
+  onFit,
+  onChangeFill,
+  onDone,
+}: BackgroundToolbarProps) {
+  const t = useT();
+  return (
+    <View style={[styles.styleToolbar, {paddingBottom: insetBottom + 20}]}>
+      <View style={styles.styleRow}>
+        <Text style={styles.stickerToolbarTitle}>{t.frame.bgAdjustTitle}</Text>
+        <View style={styles.styleRowSpacer} />
+        <DonePill label={t.common.done} a11yLabel={t.frame.editDone} onPress={onDone} />
+      </View>
+
+      <View style={styles.controlGroup}>
+        <Text style={styles.controlLabel}>{t.frame.sizeLabel}</Text>
+        <View style={styles.bgSizeRow}>
+          <Stepper
+            value={`${Math.round(transform.scale * 100)}%`}
+            valueWidth={56}
+            smallerLabel={t.frame.bgSmaller}
+            biggerLabel={t.frame.bgBigger}
+            onSmaller={onSmaller}
+            onBigger={onBigger}
+          />
+          <Pressable
+            accessibilityRole="button"
+            onPress={onFit}
+            style={({pressed}) => [styles.bgFitButton, pressed && styles.pressed]}>
+            <Text style={styles.bgFitButtonText}>{t.frame.bgFit}</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={styles.controlGroup}>
+        <Text style={styles.controlLabel}>{t.frame.bgFillLabel}</Text>
+        <View style={styles.bgFillSegment}>
+          {BACKGROUND_FILLS.map(option => (
+            <Pressable
+              key={option}
+              accessibilityRole="button"
+              accessibilityState={{selected: option === fill}}
+              onPress={() => onChangeFill(option)}
+              style={[
+                styles.bgFillOption,
+                option === fill && styles.bgFillOptionActive,
+              ]}>
+              <Text
+                style={[
+                  styles.bgFillOptionText,
+                  option === fill && styles.bgFillOptionTextActive,
+                ]}>
+                {t.frame.bgFill[option]}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+
+      <Text style={styles.bgAdjustHint}>{t.frame.bgAdjustHint}</Text>
     </View>
   );
 }
@@ -1375,6 +1707,8 @@ type ColorPickerSheetProps = {
   onPickImage?: () => void;
   hasImage?: boolean;
   onClearImage?: () => void;
+  /** 배경 사진이 있을 때 "사진 위치 조절" 로 들어간다. */
+  onAdjustImage?: () => void;
 };
 
 function ColorPickerSheet({
@@ -1387,6 +1721,7 @@ function ColorPickerSheet({
   onPickImage,
   hasImage,
   onClearImage,
+  onAdjustImage,
 }: ColorPickerSheetProps) {
   const t = useT();
   const {height: windowHeight} = useWindowDimensions();
@@ -1455,6 +1790,16 @@ function ColorPickerSheet({
                     {t.frame.bgFromPhoto}
                   </Text>
                 </Pressable>
+                {hasImage && onAdjustImage ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={onAdjustImage}
+                    style={styles.bgImageButton}>
+                    <Text style={styles.bgImageButtonText}>
+                      {t.frame.bgAdjust}
+                    </Text>
+                  </Pressable>
+                ) : null}
                 {hasImage ? (
                   <Pressable
                     accessibilityRole="button"
@@ -1517,7 +1862,11 @@ function StickerSourceSheet({
             onPress={onPickFromGallery}
             style={styles.galleryRow}>
             <View style={styles.galleryRowIcon}>
-              <Text style={styles.galleryRowIconText}>🖼️</Text>
+              <Image
+                source={images.stickerGallery}
+                style={styles.galleryRowIconImage}
+                resizeMode="contain"
+              />
             </View>
             <View style={styles.galleryRowTextGroup}>
               <Text style={styles.galleryRowTitle}>
@@ -1647,12 +1996,65 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     shadowOffset: {width: 0, height: 2},
   },
-  backgroundImage: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    right: 0,
-    bottom: 0,
+  slotTranslucent: {
+    opacity: 0.55,
+  },
+  disabledControl: {
+    opacity: 0.4,
+  },
+  bgSizeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  bgFitButton: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    backgroundColor: colors.surfaceMuted,
+    justifyContent: 'center',
+  },
+  bgFitButtonText: {
+    fontSize: 14,
+    fontFamily: fonts.bold,
+    color: colors.textPrimary,
+    includeFontPadding: false,
+  },
+  bgFillSegment: {
+    flexDirection: 'row',
+    gap: 4,
+    padding: 4,
+    borderRadius: 22,
+    backgroundColor: SEGMENT_TRACK,
+  },
+  bgFillOption: {
+    flex: 1,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bgFillOptionActive: {
+    backgroundColor: colors.white,
+    elevation: 1,
+    shadowColor: colors.black,
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    shadowOffset: {width: 0, height: 1},
+  },
+  bgFillOptionText: {
+    fontSize: 14,
+    fontFamily: fonts.bold,
+    color: colors.textMuted,
+    includeFontPadding: false,
+  },
+  bgFillOptionTextActive: {
+    color: colors.textPrimary,
+  },
+  bgAdjustHint: {
+    fontSize: 13,
+    fontFamily: fonts.regular,
+    color: colors.textMuted,
   },
   slot: {
     position: 'absolute',
@@ -1921,8 +2323,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  galleryRowIconText: {
-    fontSize: 20,
+  // 기본 스티커처럼 굵은 검은 선의 손그림 아이콘. 흰 타일 안에 둔다.
+  galleryRowIconImage: {
+    width: 30,
+    height: 30,
   },
   galleryRowTextGroup: {
     flex: 1,

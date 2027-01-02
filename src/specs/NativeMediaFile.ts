@@ -35,6 +35,10 @@ export interface Spec extends TurboModule {
    * 배경 사진)에서 고른 이미지는 항상 content:// 로 오므로, Skia에 넘기기 전에
    * 반드시 이 함수를 거쳐야 한다.
    *
+   * HEIC/HEIF 는 Skia 가 디코딩하지 못해서 JPEG 로 바꿔 쓴다 (안드로이드·iOS
+   * 모두). 안드로이드 8 이하처럼 시스템이 HEIC 를 못 읽는 기기에서는
+   * `MEDIA_FILE_UNSUPPORTED_IMAGE` 로 실패한다.
+   *
    * @param uri 원본 경로. 이미 file://면 복사 없이 그대로 돌려준다.
    */
   copyToCacheFile(uri: string): Promise<string>;

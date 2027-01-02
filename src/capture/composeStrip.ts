@@ -74,6 +74,8 @@ export async function composeStrip(
       geometry.width,
       geometry.height,
       design.backgroundImageUri,
+      design.backgroundImageTransform,
+      design.backgroundFill,
     );
   }
 

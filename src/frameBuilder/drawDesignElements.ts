@@ -1,9 +1,29 @@
 import {Image} from 'react-native';
-import {Skia, type SkCanvas, type SkTypeface} from '@shopify/react-native-skia';
+import {
+  AlphaType,
+  ClipOp,
+  ColorType,
+  FilterMode,
+  MipmapMode,
+  Skia,
+  TileMode,
+  type SkCanvas,
+  type SkImage,
+  type SkTypeface,
+} from '@shopify/react-native-skia';
 import {drawImageSmooth} from '../capture/drawImageSmooth';
 
-import {coverCrop, type SlotRect} from '../capture/stripLayout';
+import type {SlotRect} from '../capture/stripLayout';
 import {colors} from '../theme';
+import {
+  averageColorHex,
+  backgroundRect,
+  coversCanvas,
+  DEFAULT_BACKGROUND_FILL,
+  DEFAULT_BACKGROUND_TRANSFORM,
+  type BackgroundFill,
+  type BackgroundTransform,
+} from './backgroundLayout';
 import {
   splitTextRuns,
   TEXT_FONT_FILES,
@@ -32,33 +52,133 @@ function loadTypeface(family: TextFontFamily): Promise<SkTypeface | null> {
   return cached;
 }
 
+/** 사진별 평균색. 같은 사진을 편집 중에 여러 번 그리므로 한 번만 잰다. */
+const averageColorCache = new WeakMap<SkImage, string | null>();
+
+/** 사진을 16×16 으로 줄여 평균색을 잰다. 밉맵으로 줄여서 고루 섞인다. */
+function averageColorOf(image: SkImage): string | null {
+  if (averageColorCache.has(image)) {
+    return averageColorCache.get(image) ?? null;
+  }
+  let hex: string | null = null;
+  const size = 16;
+  const surface = Skia.Surface.Make(size, size);
+  if (surface) {
+    drawImageSmooth(
+      surface.getCanvas(),
+      image,
+      Skia.XYWHRect(0, 0, image.width(), image.height()),
+      Skia.XYWHRect(0, 0, size, size),
+    );
+    const snapshot = surface.makeImageSnapshot();
+    const pixels = snapshot.readPixels(0, 0, {
+      width: size,
+      height: size,
+      colorType: ColorType.RGBA_8888,
+      alphaType: AlphaType.Unpremul,
+    });
+    if (pixels) {
+      hex = averageColorHex(pixels, pixels instanceof Float32Array);
+    }
+  }
+  averageColorCache.set(image, hex);
+  return hex;
+}
+
 /**
- * 배경을 사진으로 채운다. 캔버스와 비율이 다르면 가운데 기준으로 잘라
- * 꽉 채운다 (사진 슬롯에 넣을 때와 같은 cover 방식).
+ * 배경 사진을 그린다. 편집 화면(Picture 로 녹화)과 저장·합성이 이 함수
+ * 하나를 같이 써서, 보이는 대로 저장된다.
+ *
+ * 사진을 줄여 빈 곳이 생기면 fill 에 따라 먼저 채운다.
+ * - edge: 사진을 가장자리 늘리기(clamp)로 캔버스 전체에 한 번 깔고 흐리게
+ *   한다. 사진 가장자리 색이 바깥으로 자연스럽게 이어진다.
+ * - average: 사진 평균색 한 가지로 칠한다.
+ * - color: 아무것도 안 한다. 미리 칠해 둔 배경색이 보인다.
  */
+export function paintBackgroundImage(
+  canvas: SkCanvas,
+  canvasWidth: number,
+  canvasHeight: number,
+  image: SkImage,
+  transform: BackgroundTransform = DEFAULT_BACKGROUND_TRANSFORM,
+  fill: BackgroundFill = DEFAULT_BACKGROUND_FILL,
+): void {
+  const imageWidth = image.width();
+  const imageHeight = image.height();
+  const rect = backgroundRect(
+    imageWidth,
+    imageHeight,
+    canvasWidth,
+    canvasHeight,
+    transform,
+  );
+  const full = Skia.XYWHRect(0, 0, canvasWidth, canvasHeight);
+
+  if (!coversCanvas(rect, canvasWidth, canvasHeight)) {
+    if (fill === 'edge') {
+      // translate 가 앞에 곱해지므로 점은 "크기 조절 → 이동" 순으로 옮겨진다.
+      const matrix = Skia.Matrix()
+        .translate(rect.x, rect.y)
+        .scale(rect.width / imageWidth, rect.height / imageHeight);
+      const paint = Skia.Paint();
+      paint.setShader(
+        image.makeShaderOptions(
+          TileMode.Clamp,
+          TileMode.Clamp,
+          FilterMode.Linear,
+          MipmapMode.Linear,
+          matrix,
+        ),
+      );
+      // 가장자리 한 줄을 늘린 것이라 그대로면 줄무늬가 보인다. 흐리게 펴 준다.
+      const sigma = canvasWidth * 0.025;
+      paint.setImageFilter(
+        Skia.ImageFilter.MakeBlur(sigma, sigma, TileMode.Clamp, null),
+      );
+      canvas.drawRect(full, paint);
+    } else if (fill === 'average') {
+      const hex = averageColorOf(image);
+      if (hex) {
+        const paint = Skia.Paint();
+        paint.setColor(Skia.Color(hex));
+        canvas.drawRect(full, paint);
+      }
+    }
+  }
+
+  // 배경 사진도 촬영본처럼 크게 줄여 그리므로 같은 방식으로 부드럽게 줄인다.
+  canvas.save();
+  canvas.clipRect(full, ClipOp.Intersect, true);
+  drawImageSmooth(
+    canvas,
+    image,
+    Skia.XYWHRect(0, 0, imageWidth, imageHeight),
+    Skia.XYWHRect(rect.x, rect.y, rect.width, rect.height),
+  );
+  canvas.restore();
+}
+
+/** 파일에서 배경 사진을 읽어 그린다 (저장·합성용). */
 export async function drawBackgroundImage(
   canvas: SkCanvas,
   canvasWidth: number,
   canvasHeight: number,
   uri: string,
+  transform?: BackgroundTransform | null,
+  fill?: BackgroundFill,
 ): Promise<void> {
   const data = await Skia.Data.fromURI(uri);
   const image = Skia.Image.MakeImageFromEncoded(data);
   if (!image) {
     return;
   }
-  const crop = coverCrop(
-    image.width(),
-    image.height(),
+  paintBackgroundImage(
+    canvas,
     canvasWidth,
     canvasHeight,
-  );
-  // 배경 사진도 촬영본처럼 크게 줄여 그리므로 같은 방식으로 부드럽게 줄인다.
-  drawImageSmooth(
-    canvas,
     image,
-    Skia.XYWHRect(crop.x, crop.y, crop.width, crop.height),
-    Skia.XYWHRect(0, 0, canvasWidth, canvasHeight),
+    transform ?? DEFAULT_BACKGROUND_TRANSFORM,
+    fill ?? DEFAULT_BACKGROUND_FILL,
   );
   image.dispose();
 }
@@ -99,17 +219,20 @@ export async function drawStickerElements(
     }
     const width = sticker.widthRatio * canvasWidth;
     const height = width / sticker.aspectRatio;
+    const x = sticker.xRatio * canvasWidth;
+    const y = sticker.yRatio * canvasHeight;
+    // 편집 화면(RN transform rotate)과 같이 스티커 가운데를 축으로 돌린다.
+    canvas.save();
+    if (sticker.rotation) {
+      canvas.rotate(sticker.rotation, x + width / 2, y + height / 2);
+    }
     drawImageSmooth(
       canvas,
       image,
       Skia.XYWHRect(0, 0, image.width(), image.height()),
-      Skia.XYWHRect(
-        sticker.xRatio * canvasWidth,
-        sticker.yRatio * canvasHeight,
-        width,
-        height,
-      ),
+      Skia.XYWHRect(x, y, width, height),
     );
+    canvas.restore();
     image.dispose();
   }
 }
